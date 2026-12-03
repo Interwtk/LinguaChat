@@ -1,0 +1,15 @@
+# Local tools / caches / temporary files
+.venv/
+tools/
+node_modules/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+tmp/
+.cache/
+qa/tmp/
+exports/tmp/
+*.zip
+*.exe
+*.pck
