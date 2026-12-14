@@ -14,7 +14,7 @@ from ai.scenarios import scenario_list
 from ai.safety import ALLOW, assess, assess_turn, log_verdict, safety_reply, screen_reply
 from ai.schemas import ChatMode, ChatResult, LanguageInfo, LanguageLevel, LearningAction, MissionContext
 from ai.tutor_i18n import say
-from app.auth.token_verify import verified_subject
+from app.auth.account_limits import admitted_subject
 from app.services.memory import conversation_memory
 
 
@@ -326,7 +326,7 @@ def _history_is_safe(item) -> bool:
 
 
 @router.post("/chat", response_model=ChatResult)
-def chat(req: ChatRequest, response: Response, request: Request, subject: str | None = Depends(verified_subject)):
+def chat(req: ChatRequest, response: Response, request: Request, subject: str | None = Depends(admitted_subject)):
     session_id = req.session_id.strip()
     # "" is never written, so a shared id reads and keeps nothing
     memory_id = _memory_id(session_id, subject)
@@ -468,7 +468,7 @@ class ForgetRequest(BaseModel):
 
 
 @router.post("/chat/forget")
-def forget(req: ForgetRequest, subject: str | None = Depends(verified_subject)):
+def forget(req: ForgetRequest, subject: str | None = Depends(admitted_subject)):
     """Erase what the server remembers of these conversations, now.
 
     Holding a conversation id is what lets a client continue it, so the same id

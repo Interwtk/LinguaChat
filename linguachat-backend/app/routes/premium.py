@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from app.auth.token_verify import verified_subject
+from app.auth.account_limits import admitted_subject
 from app.billing.pass_token import read_pass, usable_key
 from app.billing.usage_store import MemoryUsageStore, SqliteUsageStore
 
@@ -64,7 +64,7 @@ def reset_usage_for_tests() -> None:
 
 
 @router.get("/premium/status")
-def status(_subject: str | None = Depends(verified_subject)):
+def status(_subject: str | None = Depends(admitted_subject)):
     return {"available": premium_available(), "extra_blocks_per_day": EXTRA_BLOCKS_PER_DAY}
 
 
@@ -74,7 +74,7 @@ class ExtraBlockRequest(BaseModel):
 
 
 @router.post("/practice/extra/authorize")
-def authorize(req: ExtraBlockRequest, subject: str | None = Depends(verified_subject)):
+def authorize(req: ExtraBlockRequest, subject: str | None = Depends(admitted_subject)):
     if not premium_available():
         return {"granted": False, "reason": "not_available"}
     if req.course not in COURSES:

@@ -5,6 +5,7 @@ with a shared clock and expiry. Readers on every instance must serialize on the
 same keys. Never install the test double as an application store.
 """
 from contextlib import contextmanager
+import logging
 from hashlib import sha256
 from uuid import uuid4
 
@@ -58,5 +59,9 @@ class Admission:
             yield allowed
         finally:
             if allowed:
-                with self.store.transaction(key, ttl=172800) as (_, records):
-                    records[key]["leases"].pop(lease, None)
+                try:
+                    with self.store.transaction(key, ttl=172800) as (_, records):
+                        records[key]["leases"].pop(lease, None)
+                except Exception:
+                    # The debit already committed. Expiry reclaims this slot.
+                    logging.getLogger(__name__).warning("AI slot release deferred to expiry")
