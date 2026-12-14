@@ -14,7 +14,7 @@ assert.ok(!privatePath('app/.env.example'))
 const refused = paths.filter(p => p === 't' || privatePath(p) || /(^|\/)(\.qa|node_modules|dist|\.venv)\//.test(p))
 assert.deepEqual(refused, [], 'unexpected private or generated paths in index: ' + refused.join(', '))
 const config = JSON.parse(staged('vercel.json'))
-assert.deepEqual(config.git?.deploymentEnabled, { main: false }, 'keep the main deployment lock, including no matching positive wildcard')
+assert.deepEqual(config.git?.deploymentEnabled, { main: false, 'codex/security-boundaries-1': false }, 'keep the main deployment lock, including no matching positive wildcard')
 assert.ok(!paths.includes('vercel.ts'), 'review conflicting deployment config')
 const active = paths.filter(p => /^\.github\/workflows\/[^/]+\.ya?ml$/i.test(p))
 for (const path of active) {

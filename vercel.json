@@ -2,7 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
     "deploymentEnabled": {
-      "main": false
+      "main": false,
+      "codex/security-boundaries-1": false
     }
   },
   "installCommand": "echo 'Frontend dependencies are installed by buildCommand'",
