@@ -1,7 +1,7 @@
 import hashlib
 import re
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -9,7 +9,7 @@ from ai.chat_evaluation import safe_assistance
 from ai.engine import generate_response
 from ai import es_tutor, guided_tutor
 from ai.guided_scope import activity_reply, guided_mode, in_scope, neutral_reply
-from ai.provider_policy import real_provider_allowed
+from ai.remote_budget import remote_scope
 from ai.scenarios import scenario_list
 from ai.safety import ALLOW, assess, assess_turn, log_verdict, safety_reply, screen_reply
 from ai.schemas import ChatMode, ChatResult, LanguageInfo, LanguageLevel, LearningAction, MissionContext
@@ -326,7 +326,7 @@ def _history_is_safe(item) -> bool:
 
 
 @router.post("/chat", response_model=ChatResult)
-def chat(req: ChatRequest, response: Response, subject: str | None = Depends(verified_subject)):
+def chat(req: ChatRequest, response: Response, request: Request, subject: str | None = Depends(verified_subject)):
     session_id = req.session_id.strip()
     # "" is never written, so a shared id reads and keeps nothing
     memory_id = _memory_id(session_id, subject)
@@ -407,12 +407,13 @@ def chat(req: ChatRequest, response: Response, subject: str | None = Depends(ver
             "assistance": safe_assistance(req.assistance),
         }
 
-        generated = generate_response(
-            user_message=message,
-            level=req.level,
-            user_profile=user_profile,
-            history=history,
-        )
+        with remote_scope(subject, getattr(request.app.state, "reserve_ai", None)):
+            generated = generate_response(
+                user_message=message,
+                level=req.level,
+                user_profile=user_profile,
+                history=history,
+            )
         result = generated.response
         result.detected_language = result.detected_language or native_language
         result.target_language = result.target_language or target_language

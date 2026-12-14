@@ -125,7 +125,7 @@ def provider_mode() -> str:
         logger.warning(
             "%s=%r is not one of %s; using %s. A misconfiguration never enables "
             "the real provider.",
-            PROVIDER_MODE_ENV, raw, "/".join(PROVIDER_MODES), MODE_LOCAL,
+            PROVIDER_MODE_ENV, raw if raw.isalpha() and len(raw) <= 12 else "invalid", "/".join(PROVIDER_MODES), MODE_LOCAL,
         )
     return DEFAULT_MODE
 
@@ -162,7 +162,7 @@ def describe_providers() -> str:
     mode = provider_mode()
     detail = {
         MODE_LOCAL: "deterministic local engine, no network",
-        MODE_FAKE: f"scripted scenarios ({fake_scenario() or 'success'}), no network",
+        MODE_FAKE: "scripted scenarios, no network",
         MODE_OPENAI: "real OpenAI requests, explicitly enabled",
     }[mode]
     # plain ASCII: this line is read in a Windows console, where an em dash
