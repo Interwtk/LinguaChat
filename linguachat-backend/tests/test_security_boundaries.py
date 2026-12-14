@@ -2,6 +2,7 @@
 import time
 
 import pytest
+from starlette.datastructures import State
 
 from app.auth import token_verify as auth
 from tests.test_token_verify import (
@@ -40,7 +41,7 @@ def test_closed_session_and_unavailable_checker_fail_closed(required, monkeypatc
     monkeypatch.setenv("LINGUACHAT_AUTH_REQUIRE_LIVE_SESSION", "true")
     assert _chat(_bearer()).status_code == 401
     active = {("account-a", "session-of-account-a")}
-    monkeypatch.setattr(client.app.state, "session_is_active", lambda sub, sid: (sub, sid) in active, raising=False)
+    monkeypatch.setattr(client.app, "state", State({"session_is_active": lambda sub, sid: (sub, sid) in active}))
     assert _chat(_bearer()).status_code == 200
     assert _status(_bearer("account-b")).status_code == 401
     active.clear()
@@ -65,13 +66,13 @@ def test_deployment_requires_shared_session_check_even_without_optional_flag(req
     monkeypatch.setenv("LINGUACHAT_AUTH_REQUIRE_LIVE_SESSION", "false")
     assert _status(_bearer()).status_code == 401
     for value in (None, False, 1, "yes"):
-        monkeypatch.setattr(client.app.state, "session_is_active", lambda *_: value, raising=False)
+        monkeypatch.setattr(client.app, "state", State({"session_is_active": lambda *_: value}))
         assert _status(_bearer()).status_code == 401
 
     def unavailable(*_):
         raise RuntimeError("private-fixture")
 
-    monkeypatch.setattr(client.app.state, "session_is_active", unavailable)
+    monkeypatch.setattr(client.app, "state", State({"session_is_active": unavailable}))
     reply = _status(_bearer())
     assert reply.status_code == 401 and "private-fixture" not in reply.text
 

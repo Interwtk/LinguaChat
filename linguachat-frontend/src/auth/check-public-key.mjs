@@ -5,6 +5,7 @@
  */
 import assert from 'node:assert/strict'
 import { readPublicAuthConfig } from './client.js'
+import { validatePublicInputs, inspectAsset } from './publicBuild.mjs'
 
 let passed = 0
 const check = (name, run) => { run(); passed++; console.log('  ok  ' + name) }
@@ -16,4 +17,25 @@ check('a publishable key is accepted in the same variable', () => assert.equal(c
 check('a secret key is refused', () => assert.throws(() => config('sb_secret_example'), /secret key/))
 check('a service role JWT is refused', () => assert.throws(() => config(jwt(['service', 'role'].join('_'))), /secret key/))
 check('an authenticated user token is not a project key', () => assert.throws(() => config(jwt('authenticated')), /secret key/))
+check('only declared public inputs and public project keys can enter a build', () => {
+  const config = { VITE_API_URL: '/api', VITE_SUPABASE_ANON_KEY: jwt('anon') }
+  validatePublicInputs(config)
+  validatePublicInputs({ ...config, VITE_SUPABASE_ANON_KEY: 'sb_publishable_example' })
+  for (const input of [
+    { VITE_OPENAI_API_KEY: 'fixture' }, { VITE_UNKNOWN: 'fixture' },
+    { VITE_API_URL: 'https://other.invalid' }, { VITE_API_URL: '//other.invalid/api' },
+    { VITE_SUPABASE_ANON_KEY: 'sb_secret_fixture' }, { VITE_SUPABASE_ANON_KEY: jwt('authenticated') },
+    { VITE_SUPABASE_ANON_KEY: 'unknown-format' }, { VITE_SUPABASE_URL: 'https://example.invalid' },
+    { VITE_PRIVACY_CONTACT_EMAIL: 'sb_secret_fixture' },
+  ]) assert.throws(() => validatePublicInputs(input), /Unsafe browser/)
+})
+check('reject secret canaries without printing values or permitting public maps', () => {
+  const sample = 'sk-' + 'z'.repeat(28)
+  for (const file of ['index.html', 'chunk.js', 'main.css', 'app.json']) {
+    assert.throws(() => inspectAsset(file, sample), e => e.message.includes('Unsafe') && !e.message.includes(sample))
+  }
+  assert.throws(() => inspectAsset('main.js.map', ''), /Unsafe browser/)
+  assert.throws(() => inspectAsset('main.js', '//# sourceMappingURL=data:fixture'), /Unsafe browser/)
+  inspectAsset('index.html', '<main></main>')
+})
 console.log(`check-public-key: ${passed} passed, 0 failed`)

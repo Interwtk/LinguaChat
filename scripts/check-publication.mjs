@@ -13,6 +13,17 @@ for (const p of ['.env', 'dir/.env.local', 'backup.zip', 'raw.diff', 'x/auth.env
 assert.ok(!privatePath('app/.env.example'))
 const refused = paths.filter(p => p === 't' || privatePath(p) || /(^|\/)(\.qa|node_modules|dist|\.venv)\//.test(p))
 assert.deepEqual(refused, [], 'unexpected private or generated paths in index: ' + refused.join(', '))
+// Inspect the index, including staged changes. Never echo a matched sample.
+const personal = text =>
+  /[A-Za-z]:[\\/]+Users[\\/]+(?!<|%|public[\\/]|runner[\\/]|usuario[\\/]|username[\\/])[\p{L}\d][^\n\\/]{0,65}[\\/]/iu.test(text) ||
+  /\b[\w.%+-]+@(?!(?:example\.(?:com|org|net|test)|users\.noreply\.github\.com)\b|[\w.-]+\.(?:invalid|test)\b)[\w.-]+\.[a-z]{2,}\b/i.test(text)
+assert.ok(personal('C:\\Users\\Synthetic Person\\file'))
+assert.ok(personal('sample' + '@mail.example.org'))
+assert.ok(!personal('C:/Users/<usuario>/file person@example.test'))
+const reports = paths.filter(p => /^(?:docs\/(?:release|audits|project)\/.*|STATE|TASKS|ROADMAP|SECURITY)\.md$/i.test(p))
+const problems = reports.filter(p => personal(staged(p)))
+assert.equal(problems.length, 0, 'personal data patterns in reports, inspect privately')
+console.log('check-publication: %d reports checked for profile paths and email addresses', reports.length)
 const config = JSON.parse(staged('vercel.json'))
 assert.deepEqual(config.git?.deploymentEnabled, { main: false, 'codex/security-boundaries-1': false }, 'keep the main deployment lock, including no matching positive wildcard')
 assert.ok(!paths.includes('vercel.ts'), 'review conflicting deployment config')
