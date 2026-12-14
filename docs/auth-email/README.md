@@ -16,7 +16,7 @@ El proyecto autorizado es únicamente LinguaChat: `dcwrkhgmjvduiuczhcsr`.
 Para evitar que confirmación/reset caigan al antiguo `localhost:3000`:
 
 - **Site URL**: `https://linguachat-blond.vercel.app`
-- **Additional Redirect URL de QA actual**: `https://linguachat-git-chatgpt-f3d6a3-sebastiangamboal07-8205s-projects.vercel.app/**`
+- **Additional Redirect URL de QA**. Verificar la URL autorizada de la vista previa en la consola. No registrar aquí alias personales ni enlaces de acceso.
 
 El frontend de #123 usa `VITE_AUTH_REDIRECT_ORIGIN` en Preview para enviar los callbacks de confirmación y reset a ese alias estable de rama en vez del hostname efímero de cada deployment. Producción no depende de esa variable de Preview.
 
