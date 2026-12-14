@@ -7,19 +7,24 @@ import { getMissionForToday } from '../../services/missions'
 import { getLocalizedMeaning } from '../../services/localizedMeaning'
 import { ChattoMascot } from '../mascot/ChattoMascot'
 import { StreakFlame } from '../ui/StreakFlame'
+import { CourseSwitcher } from './CourseSwitcher'
+import { CourseToday } from './CourseToday'
+import { belongsToCourse } from '../../learning/courses/registry.js'
 // Home names episodes and shows their keys; it never renders their content
 import { SKELETON_BY_ID } from '../../learning/curriculum/preA1Skeleton.generated.js'
-import { playableLevelId, episodesOfLevel } from '../../learning/curriculum/levels.js'
+import { episodesOfLevel } from '../../learning/curriculum/levels.js'
+import { workingLevelId } from '../../learning/curriculum/learnerLevel.js'
 
 /*
  * The level Home is about. Progress, the next episode and the completion card all
  * describe one level: with A1 in the curriculum an unfiltered list would show a
  * learner 17/38 and offer them an episode from a level they cannot open.
  *
- * `playableLevelId()` — not a hardcoded level id — so this stays correct the day
- * a second level opens instead of quietly continuing to plan Pre-A1 forever.
+ * P5: the LEARNER's working level (learnerLevel.js) — not the first level the
+ * product has open — so a learner who graduated is not planned back into the
+ * level they finished the day a second level opens.
  */
-const ARC = episodesOfLevel(playableLevelId())
+const levelArc = () => episodesOfLevel(workingLevelId(loadLearnerModel()))
 
 const getEpisode = (id) => SKELETON_BY_ID[id] || null
 import { planDay, arcProgress } from '../../learning/engine/planner.js'
@@ -78,7 +83,8 @@ function SmallWindow({ eyebrow, children, tone = 'paper', className = '', style 
 
 export function TodayView({ onOpenPath }) {
   const { navigateTo, profile, t, nativeLanguageInfo, interfaceLanguageInfo, startPracticeMission, activeMissionDetails, completedMissions, episodeArcVersion, startEpisode,
-    dailySession, previewSession, beginSession, localProgress, messages } = useApp()
+    dailySession, previewSession, beginSession, localProgress, messages, activeCourse } = useApp()
+  const ARC = levelArc()
   const plan = planDay(loadLearnerModel(), ARC)
   const planEpisode = plan.episodeId ? getEpisode(plan.episodeId) : null
   /*
@@ -156,7 +162,8 @@ export function TodayView({ onOpenPath }) {
    * counts. The mockup's numbers were illustrations.
    */
   const streak = localProgress?.streak ?? 0
-  const wordCount = useMemo(() => Object.keys(loadLearnerModel().languageItems || {}).length, [episodeArcVersion])
+  // English words only: the Spanish course counts its own on its own Home
+  const wordCount = useMemo(() => Object.keys(loadLearnerModel().languageItems || {}).filter(id => belongsToCourse(id, 'en')).length, [episodeArcVersion])
   /*
    * The most recent thing Lingua helped fix, taken from the conversation itself:
    * what the learner wrote, and the version Lingua offered back. An internal
@@ -174,6 +181,9 @@ export function TodayView({ onOpenPath }) {
     }
     return null
   }, [messages])
+
+  // Another course has its own Home; everything above is the English course's.
+  if (activeCourse && activeCourse !== 'en') return <CourseToday />
 
   return (
     <div className="flex-1 overflow-y-auto px-4 md:px-7 py-5 md:py-7" style={{ background: 'var(--bg)' }}>
@@ -212,6 +222,8 @@ export function TodayView({ onOpenPath }) {
             )}
           </div>
         </header>
+
+        <CourseSwitcher />
 
         {/* ─── 2. Lingua, present rather than hidden behind a button ─── */}
         <section className="rounded-2xl p-4 mb-4 animate-fade-up"

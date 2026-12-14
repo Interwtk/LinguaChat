@@ -6,4 +6,6 @@ Do **not** reactivate Claude Code, Claude chain, translation workers, Curriculum
 
 The files under `.github/workflows-paused/` remain paused. Manual code changes, review, release preparation and non-Claude validation are allowed.
 
-When Claude is eventually restored, it should audit the then-current product state instead of repeating work already completed manually.
+Codex is now the primary development agent. Start with [AGENTS.md](AGENTS.md).
+The archived workflows remain regression fixtures only. Keep manual review and two clean
+QA cycles for changes. There is no automatic claim, restart, merge or deployment on main.

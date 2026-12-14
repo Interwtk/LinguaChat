@@ -30,7 +30,7 @@ env:
 
 jobs:
   frontend:
-    name: frontend — checks and build
+    name: frontend â€” checks and build
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -38,6 +38,9 @@ jobs:
         working-directory: linguachat-frontend
     steps:
       - uses: actions/checkout@v4
+        with:
+          # check:ledger-rollback rebuilds the P3 tree from history (pinned by tree id)
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -56,11 +59,15 @@ jobs:
             try { execFileSync('node', args, { stdio: 'inherit' }) }
             catch { failed.push(args[0]) }
           }
-          console.log(`\ncheck:all — ${scripts.length - failed.length}/${scripts.length} green`)
+          console.log(`\ncheck:all â€” ${scripts.length - failed.length}/${scripts.length} green`)
           if (failed.length) { console.error('FAILED: ' + failed.join(', ')); process.exit(1) }
           NODE
       - run: npm run build
       - run: npm run check:i18n
+      # The 30th integrity scenario (migration from P3 and rollback), which
+      # check:all's --quick pass and a fresh clone cannot run: P3 from history.
+      - name: ledger integrity with the P3 rollback scenario (30/30)
+        run: npm run check:ledger-rollback -- --require
       # Executes the real workflow scripts against a fake `gh` (needs bash + jq,
       # present on this runner). Kept out of check:all so the functional suite
       # runs anywhere, including Windows; it still runs on every PR here.
@@ -68,7 +75,7 @@ jobs:
         run: npm run check:github-integration
 
   backend:
-    name: backend — compile and tests
+    name: backend â€” compile and tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -80,13 +87,16 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-          cache-dependency-path: linguachat-backend/requirements.txt
-      - run: pip install -r requirements.txt
+          cache-dependency-path: |
+            linguachat-backend/requirements.txt
+            linguachat-backend/constraints-qa.txt
+      - run: python -m pip install -r requirements.txt -c constraints-qa.txt
+      - run: python -m pip check
       - run: python -m compileall .
       - run: python -m pytest -q
 
   guards:
-    name: guards — nothing forbidden slipped in
+    name: guards â€” nothing forbidden slipped in
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -94,11 +104,17 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Public files, zero-cost workflows and deployment guard
+        run: |
+          node scripts/check-publication.mjs
+          node scripts/check-sealed-private.mjs
+          node scripts/secret-scan.mjs
+
       - name: A1 must still be closed to learners
         run: |
           git grep -q "available: false" -- linguachat-frontend/src/learning/curriculum/levels.js || { echo "A1's availability line is missing from levels.js"; exit 1; }
           if git grep -nE "isLevelAvailable\(A1\)\s*=>\s*true|available:\s*true.*a1" -- 'linguachat-frontend/src/**/*.js'; then
-            echo "A1 looks opened — see CLAUDE.md"; exit 1
+            echo "A1 looks opened â€” see CLAUDE.md"; exit 1
           fi
 
       - name: LinguaChat cloud/Auth scope stays public-client only
@@ -110,7 +126,7 @@ jobs:
       - name: native listening only; no recording or remote voice
         run: |
           if git grep -nE "SpeechRecognition|webkitSpeechRecognition|RTCPeerConnection|getUserMedia|MediaRecorder" -- 'linguachat-frontend/src/**/*.js' 'linguachat-frontend/src/**/*.jsx'; then
-            echo "Recording and live media remain out of scope — see CLAUDE.md"; exit 1
+            echo "Recording and live media remain out of scope â€” see CLAUDE.md"; exit 1
           fi
 
       - name: TTS stays inside the device adapter
@@ -126,8 +142,8 @@ jobs:
 
       - name: the coordination files exist
         run: |
-          for f in CLAUDE.md .ai/STATE.md .ai/TASKS.md .ai/HANDOFF.md; do
-            test -f "$f" || { echo "$f is missing — the agent contract is incomplete"; exit 1; }
+          for f in AGENTS.md CLAUDE.md .ai/STATE.md .ai/TASKS.md .ai/HANDOFF.md; do
+            test -f "$f" || { echo "$f is missing â€” the agent contract is incomplete"; exit 1; }
           done
 
       - name: the task queue keeps its structural boundaries
@@ -160,7 +176,7 @@ jobs:
           node .github/scripts/check-foundry-scope.mjs "${args[@]}"
 
   evidence:
-    name: evidence — the PR shows the QA it ran
+    name: evidence â€” the PR shows the QA it ran
     if: >
       (github.event_name == 'pull_request' && github.event.pull_request.draft == false) ||
       (github.event_name == 'workflow_dispatch' && inputs.pr_number != '' && inputs.expected_head_sha != '')
@@ -208,14 +224,14 @@ jobs:
             if [ "$attempt" -lt 5 ]; then sleep 5; fi
           done
           if [ "$valid" != "true" ]; then
-            echo "::error::$last_problem. Put the QA actually run in the live PR description — counts, not adjectives. See CLAUDE.md."
+            echo "::error::$last_problem. Put the QA actually run in the live PR description â€” counts, not adjectives. See CLAUDE.md."
             if [ -s /tmp/evidence-api.err ]; then tail -5 /tmp/evidence-api.err; fi
             exit 1
           fi
           echo "Live PR/Evidence and exact source head verified for PR #$PR_NUMBER at $EXPECTED_HEAD_SHA." >> "$GITHUB_STEP_SUMMARY"
 
   clean_cycle:
-    name: qa-cycle — complete clean non-draft cycle
+    name: qa-cycle â€” complete clean non-draft cycle
     if: >
       always() &&
       (
@@ -239,36 +255,3 @@ jobs:
             [ "$result" = "success" ] || { echo "This run is not a complete clean non-draft QA cycle."; exit 1; }
           done
           echo "Complete clean non-draft QA cycle on $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
-
-  merge_handoff:
-    name: handoff — successful explicit cycle back to main merge lane
-    if: >
-      always() &&
-      github.event_name == 'workflow_dispatch' &&
-      inputs.pr_number != '' &&
-      inputs.expected_head_sha != '' &&
-      needs.clean_cycle.result == 'success'
-    needs: [clean_cycle]
-    permissions:
-      actions: write
-      contents: read
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Dispatch the main-controlled merge receiver
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ inputs.pr_number }}
-          EXPECTED_HEAD_SHA: ${{ inputs.expected_head_sha }}
-        run: |
-          set -euo pipefail
-          for attempt in 1 2 3 4 5; do
-            if gh workflow run qa-merge-handoff.yml --ref main -f pr_number="$PR_NUMBER" -f expected_head_sha="$EXPECTED_HEAD_SHA"; then
-              echo "Dispatched main merge handoff for PR #$PR_NUMBER at $EXPECTED_HEAD_SHA." >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-            if [ "$attempt" -lt 5 ]; then sleep 5; fi
-          done
-          echo "::error::Could not dispatch main merge handoff after 5 attempts."
-          exit 1

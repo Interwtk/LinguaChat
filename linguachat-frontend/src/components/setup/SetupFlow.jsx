@@ -15,7 +15,9 @@ import {
   getNextQuestion,
   shouldFinishPlacement,
 } from '../../services/placement'
-import { playableLevelId, labelKeyOfLevel } from '../../learning/curriculum/levels.js'
+import { labelKeyOfLevel } from '../../learning/curriculum/levels.js'
+import { workingLevelId } from '../../learning/curriculum/learnerLevel.js'
+import { loadLearnerModel } from '../../learning/engine/learnerModel.js'
 import {
   CORRECTION_OPTIONS,
   GOAL_OPTIONS,
@@ -24,6 +26,7 @@ import {
   labelKeyFor,
   personalityName,
 } from '../../services/tutorPreferences'
+import { shownPlacementOptions } from '../../learning/engine/optionOrder.js'
 
 function SetupShell({ children, step, totalSteps }) {
   const { profileRecoveryNotice, dismissProfileRecoveryNotice, t } = useApp()
@@ -222,7 +225,7 @@ function PlacementTest() {
           </div>
 
           <div className="grid gap-3">
-            {question.options.map((option, index) => {
+            {shownPlacementOptions(question).map((option, index) => {
               const isSelected = selectedOption === option.id
               const isCorrect = option.id === question.correctOptionId
               const showResult = Boolean(selectedOption)
@@ -276,7 +279,7 @@ function PlacementTest() {
 function LevelReveal() {
   const { profile, setAuthStep, t } = useApp()
   const moti = getMotiMoment('placementDone')
-  const currentCourseLevelId = playableLevelId()
+  const currentCourseLevelId = workingLevelId(loadLearnerModel())
   const result = profile.placementResult || {
     level: 'B1', vocab: 72, grammar: 65, conversation: 78,
     currentCourseLevelId,

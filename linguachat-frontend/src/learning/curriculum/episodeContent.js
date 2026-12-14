@@ -24,9 +24,10 @@
  */
 import {
   PRE_A1, A1, A2, B1, B2, C1, C2, getLevel, isKnownLevel, isLevelAvailable, hasRuntimeContent,
-  episodesOfLevel, levelIdOfEpisodeId, playableLevelId,
+  episodesOfLevel, levelIdOfEpisodeId,
 } from './levels.js'
 import { loadClosedLevelStrings } from '../../i18n/translations.js'
+import { isCourseEpisodeId, courseEpisodeRequest, loadCourseEpisode } from '../courses/registry.js'
 
 /* Levels whose English copy is not in the first chunk (see i18n/closedLevelsEn.js). */
 const LAZY_COPY_LEVELS = new Set([B1, B2, C1, C2])
@@ -177,6 +178,11 @@ const loaderFor = (levelId, arcId) => {
  * session block) can still be level-checked.
  */
 export function episodeRequest({ levelId = null, episodeId, forLearner = true } = {}) {
+  /*
+   * A course other than English (`es:` ids) has its own small registry; its
+   * refusals use the same names. English ids never take this branch.
+   */
+  if (isCourseEpisodeId(episodeId)) return courseEpisodeRequest(episodeId)
   const resolvedLevel = levelId || levelIdOfEpisodeId(episodeId)
 
   if (!episodeId) return { ok: false, reason: REFUSED.UNKNOWN_EPISODE }
@@ -238,6 +244,11 @@ export const canOpenEpisode = (episodeId) => episodeRequest({ episodeId }).ok
 export async function loadEpisodeContent({ levelId = null, episodeId, forLearner = true } = {}) {
   const request = episodeRequest({ levelId, episodeId, forLearner })
   if (!request.ok) throw new EpisodeContentError(request.reason, episodeId)
+  if (request.courseId) {
+    const { episode } = await loadCourseEpisode(episodeId)
+    if (!episode) throw new EpisodeContentError(REFUSED.UNKNOWN_EPISODE, episodeId)
+    return episode
+  }
 
   const loader = loaderFor(request.levelId, request.arcId)
   // the episode's words and the interface copy that names them arrive together
@@ -256,9 +267,6 @@ export async function loadEpisodeContent({ levelId = null, episodeId, forLearner
  * product needs it.
  */
 export const hasContentLoader = (levelId, arcId = null) => Boolean(loaderFor(levelId, arcId))
-
-/* The level a screen should be working in when nobody said otherwise. */
-export const currentLevelId = () => playableLevelId()
 
 /* Re-exported so a caller needs one import to ask about a level and its content. */
 export { getLevel, episodesOfLevel, isLevelAvailable, hasRuntimeContent }

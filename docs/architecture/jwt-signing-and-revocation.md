@@ -1,0 +1,53 @@
+# Firma y revocación de tokens: alternativas (G3, G4)
+
+> 2026-11-11, rama local `local/jwt-hardening`. **Ninguna alternativa está elegida.** La elección depende de la configuración real de Supabase, que no se ha consultado. No se migraron claves ni se copió ningún secreto de firma.
+
+## 1. Cómo saber qué firma usa el proyecto (sin escribir)
+
+1. `GET https://<ref>.supabase.co/auth/v1/.well-known/jwks.json`:
+   - con `"alg":"ES256"` o `"RS256"`, el proyecto tiene claves asimétricas;
+   - con `{"keys":[]}`, el proyecto firma con el secreto compartido (HS256).
+2. `python linguachat-backend/scripts/token_shape.py < token.txt`, con un token real de una cuenta de prueba, en tu equipo. Muestra `alg`, `kid`, `role`, `is_anonymous`, `amr`, el emisor y la duración; nunca la identidad.
+
+## 2. Las dos alternativas
+
+| | **A. JWKS local** (implementada, apagada) | **B. Consulta al servidor de Auth** (solo diseño) |
+|---|---|---|
+| Cómo | Firma ES256/RS256 verificada con las claves **públicas** del proyecto, en caché | `GET <emisor>/user` con la clave pública (`apikey`) y el token del usuario. Responde Supabase |
+| Sirve con HS256 | **No.** Todo daría 401 (falla cerrado) | **Sí**, sin tener el secreto |
+| Secretos en el servidor | Ninguno | Ninguno (la clave pública ya es pública) |
+| Latencia por petición | ~0: verificación local en memoria. Solo la primera petición de una instancia nueva, o un `kid` nuevo, descarga el JWKS (tiempo máximo 3 s) | **+1 ida y vuelta** Vercel ↔ Supabase en cada petición sin caché (decenas a cientos de ms según la región). Con caché de ≤ 30 s por `sha256(token)`, y nunca más allá de `exp`, la mayoría de las peticiones no esperan |
+| Disponibilidad | Depende del JWKS solo al arrancar o al rotar claves; caché de 10 min | Cada petición sin caché depende de Supabase Auth y de sus límites de frecuencia |
+| Si el proveedor no responde | 401 (sin claves no se acepta nada) | Denegar. **503 «servicio de acceso no disponible», no 401**: un 401 enviaría a todos a iniciar sesión en bucle durante una caída. El frontend trata el 503 como «sin conexión» |
+| Token revocado (sesión cerrada) | Válido hasta `exp` (G4) | Posible revocación inmediata **si** el servidor de Auth rechaza tokens de sesiones cerradas. **Por verificar en el proyecto real**: la documentación no basta para afirmarlo aquí |
+| Anónimo y rol | `is_anonymous` y `role` en los claims verificados | Los mismos campos en la respuesta del usuario: se exige `is_anonymous: false`, y `role` según el claim |
+| Datos personales | Ninguno: solo `sub` | La respuesta incluye correo y metadatos: el servidor solo conserva el `id` y no registra el cuerpo |
+| Cambio de `CLAUDE.md` | Leer el JWKS público | Además, permitir que el servidor llame a Supabase Auth, solo a `/user` y solo con la clave pública |
+| Pruebas | 89 + 45 + 9, sin red | Por escribir, con un servidor de Auth simulado: válido, 401, 403, tiempo agotado, 5xx, 429, caché, `exp` |
+
+**Opción mixta:** A para `/chat`, y B solo en `/chat/forget` y Premium, donde la revocación inmediata importa más. Solo tiene sentido si el proyecto ya usa claves asimétricas.
+
+**Migrar a claves asimétricas** (lo que habilita A en un proyecto HS256) toca la autenticación de producción. Queda **fuera** de esta fase: requiere un plan aparte con clave en espera, rotación, ventana, reversión y la aprobación del propietario.
+
+## 3. G4: cerrar sesión y revocación
+
+| Hecho | Prueba |
+|---|---|
+| Cerrar sesión revoca el *refresh token*: la sesión no se renueva | Ejecutor real: «sign-out revoked the session» (sin ejecutar todavía) |
+| Con A, un *access token* ya emitido vale hasta `exp`, y solo para su propia cuenta | `test_documented_limit_a_signed_out_session_s_token_works_until_it_expires` |
+| Pasado `exp` (+30 s de margen), 401 | `test_the_window_ends_at_exp` |
+| Un token de A, reutilizado tras cambiar de cuenta, solo alcanza datos de A | `test_a_token_kept_after_switching_accounts_reaches_only_its_own_account` |
+| El frontend deja de enviar el token al cerrar sesión o cambiar de cuenta | `check-auth-retry`: «account switch…» |
+
+**Para una revocación estricta haría falta una de estas opciones:**
+1. B en las rutas afectadas, si se confirma que el servidor de Auth rechaza tokens de sesiones cerradas.
+2. Un `exp` más corto en el proyecto: menor ventana y más renovaciones. Cambia la configuración de producción y lo decide el propietario.
+3. Una lista de sesiones cerradas en el servidor. **No sirve hoy**: cada instancia *serverless* tiene su propia memoria y no hay almacén compartido.
+4. Límites de sesión del proveedor (duración o inactividad), según el plan contratado. Requiere decidir sobre el plan.
+
+## 4. Antes de activar (pendiente de autorización)
+
+1. Leer el JWKS y la forma de un token real (§1).
+2. Con JWKS asimétrico: A, sin cambios de código.
+3. Con HS256: decidir entre B (cambio de `CLAUDE.md`) y un plan de migración. **No** activar A.
+4. Aprobar `CLAUDE.md` y las dependencias fijadas (`requirements-jwt.lock`).

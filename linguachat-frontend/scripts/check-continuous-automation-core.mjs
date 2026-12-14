@@ -100,14 +100,15 @@ assert.match(chain, /github\.event\.workflow_run\.name == 'QA'/)
 assert.match(chain, /github\.event\.workflow_run\.event == 'workflow_dispatch'/)
 ok()
 
-// A successful explicitly-dispatched second QA must actively hand back to the
-// main-controlled receiver instead of hoping GitHub emits another workflow_run.
+// Live QA is read-only. Keep validating the historical handoff as a paused fixture.
+assert.doesNotMatch(qa, /merge_handoff:|actions:\s*write|gh workflow run/)
+const pausedQA = readFileSync('../.github/workflows-paused/qa.yml', 'utf8')
 // The sender is gated on the clean-cycle sentinel, carries only the attested PR/head,
 // has narrowly-scoped Actions write permission, targets main, and retries transient
 // dispatch failures without ever firing from an ordinary pull_request run.
-const senderStart = qa.indexOf('  merge_handoff:')
+const senderStart = pausedQA.indexOf('  merge_handoff:')
 assert.ok(senderStart > 0, 'QA must contain the explicit main merge-handoff sender')
-const senderBlock = qa.slice(senderStart)
+const senderBlock = pausedQA.slice(senderStart)
 assert.match(senderBlock, /github\.event_name == 'workflow_dispatch'/)
 assert.doesNotMatch(senderBlock, /github\.event_name == 'pull_request'/)
 assert.match(senderBlock, /inputs\.pr_number != ''/)

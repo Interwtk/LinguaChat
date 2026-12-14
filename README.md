@@ -1,5 +1,9 @@
 # LinguaChat
 
+Start with [AGENTS.md](AGENTS.md) and the [current technical master](docs/project/LINGUACHAT-MASTER.md).
+For a clean Linux checkout, use [the Codex setup and verification guide](docs/project/CODEX-CLOUD.md).
+Automated production deploys from `main` are disabled. Publishing code does not authorize a release.
+
 LinguaChat is a language-learning product centered on guided conversation and structured practice.
 
 ## Product identity

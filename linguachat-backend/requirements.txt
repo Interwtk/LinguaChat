@@ -4,3 +4,5 @@ python-dotenv
 openai>=2.0.0
 pytest
 httpx
+PyJWT[crypto]==2.15.1
+cryptography==50.0.2

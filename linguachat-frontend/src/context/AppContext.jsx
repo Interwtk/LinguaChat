@@ -5,6 +5,7 @@ import { captureLearnerAccess, revokeLocalLease } from '../auth/localLease.js'
 import { learnerStorage as localStorage } from '../auth/localLease.js'
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { getBrowserAuthService } from '../auth/provider.js'
+import { onSignInRequired } from '../auth/sessionToken.js'
 import { authCallbackError } from '../auth/callbackError.js'
 import { CLOUD_PREFERENCES_RELEASED, connectPreferenceSync, schedulePreferenceSync } from '../cloud/runtime.js'
 import { createPreferenceImport, recoverCurrentPreferenceImport } from '../cloud/preferenceImport.js'
@@ -64,16 +65,19 @@ import {
   updateTutorPreferencesDurably,
 } from '../services/tutorPreferences'
 // the planner works from the shape of the level; the episode itself loads when it starts
-import { playableLevelId, episodesOfLevel } from '../learning/curriculum/levels.js'
+import { episodesOfLevel } from '../learning/curriculum/levels.js'
+import { workingLevelId } from '../learning/curriculum/learnerLevel.js'
 import { episodeRequest } from '../learning/curriculum/episodeContent.js'
 
 /*
  * The episodes a session may draw on. The planner itself is level-agnostic — it
  * takes whatever list it is given — so the level lives here, at the call site.
- * `playableLevelId()` derives it from the curriculum registry rather than a
- * hardcoded level id, so this keeps agreeing with Home once a second level opens.
+ * P5: it is the LEARNER's working level (learnerLevel.js), read from the active
+ * account's model at each call — the same answer Home gives — rather than the
+ * first level the product has open.
  */
-const ARC = episodesOfLevel(playableLevelId())
+const currentArc = () => episodesOfLevel(workingLevelId(loadLearnerModel()))
+const PROGRESS_RETRY_MS = 15000
 import { loadLearnerModel, saveLearnerModel, recordItemSeen } from '../learning/engine/learnerModel.js'
 import { classifyChatTurn, recordChatTurn, learningMemoryPayload } from '../learning/engine/chatEvidence.js'
 import { markFactUsed, rotateFactUsage, selectLearnerFact } from '../learning/engine/learnerFacts.js'
@@ -82,6 +86,9 @@ import {
 } from '../learning/engine/memoryContext.js'
 import { selectTopic, providerTopicContext } from '../learning/engine/topicSelection.js'
 import { asSubjectValue } from '../learning/engine/semanticContext.js'
+import { readActiveCourse, writeActiveCourse } from '../services/activeCourse.js'
+import { ageGatePassed, accountAgeConfirmed, confirmAccountAdult } from '../services/ageGate.js'
+import { DEFAULT_COURSE_ID, isCourseOffered } from '../learning/courses/registry.js'
 import {
   loadSession, saveSession, getOrCreateSession, startSession,
   advanceBlock, completeSession, isDurationMode, SESSION_KEY, normalizeSession, readStoredSessionRaw,
@@ -115,7 +122,7 @@ function providerUser(user) {
   if (!user) return null
   const email = String(user.email || '')
   const name = String(user.user_metadata?.display_name || email.split('@')[0] || '').trim()
-  return { id: user.id, name, email }
+  return { id: user.id, name, email, ageDeclared: user.user_metadata?.age_declaration === '18_plus' }
 }
 
 function currentAuthAction() {
@@ -453,8 +460,15 @@ export function AppProvider({ children }) {
   // Why this episode was opened. Never the run mode itself — see startEpisode.
   const [episodeRunOptions, setEpisodeRunOptions] = useState({ source: 'practice', wantsOtherBranch: false })
   const [episodeArcVersion, setEpisodeArcVersion] = useState(0) // bumps when episode progress changes
+  /*
+   * The course being studied (`en` or `es`). Only ever a course the learner's
+   * user_language can be taught in: switching user_language to one the Spanish
+   * course has no copy for falls back to English instead of half-translating.
+   */
+  const [chosenCourse, setChosenCourse] = useState(() => readActiveCourse(nativeLanguageInfo))
+  const activeCourse = isCourseOffered(chosenCourse, nativeLanguageInfo) ? chosenCourse : DEFAULT_COURSE_ID
   // Daily session: restored from storage on first render so a reload resumes.
-  const [dailySession, setDailySession] = useState(() => loadSession(ARC))
+  const [dailySession, setDailySession] = useState(() => loadSession(currentArc()))
   const [sessionActive, setSessionActive] = useState(false)
   const [preferredDuration, setPreferredDuration] = useState(() => {
     try {
@@ -507,8 +521,31 @@ export function AppProvider({ children }) {
     saveStoredMessages(messages, { access: passiveStorageAccessRef.current })
   }, [messages])
 
+  /*
+   * P5: a progress save can fail (storage full or blocked). Until P5 nothing
+   * retried until the next turn and nothing said so; a turn held only in this
+   * tab's memory is lost if the tab closes. Now a failing save is retried every
+   * PROGRESS_RETRY_MS, and the learner is told — once, calmly — until it works.
+   */
+  const latestProgressRef = useRef(localProgress)
+  const [progressSaveFailing, setProgressSaveFailing] = useState(false)
   useEffect(() => {
-    saveLocalProgress(localProgress, { access: passiveStorageAccessRef.current })
+    latestProgressRef.current = localProgress
+    const access = passiveStorageAccessRef.current
+    if (saveLocalProgress(localProgress, { access }) !== false || !access.valid()) {
+      setProgressSaveFailing(false)
+      return undefined
+    }
+    setProgressSaveFailing(true)
+    const timer = setInterval(() => {
+      const current = passiveStorageAccessRef.current
+      if (!current.valid()) { clearInterval(timer); setProgressSaveFailing(false); return }
+      if (saveLocalProgress(latestProgressRef.current, { access: current }) !== false) {
+        clearInterval(timer)
+        setProgressSaveFailing(false)
+      }
+    }, PROGRESS_RETRY_MS)
+    return () => clearInterval(timer)
   }, [localProgress])
 
   // Another tab of the same account saved progress or chat: fold it into this
@@ -680,6 +717,8 @@ export function AppProvider({ children }) {
       email,
       password,
       language: interfaceLanguageInfo.base,
+      // only ever sent after the neutral age question was answered "18 or older"
+      adultDeclaredAt: ageGatePassed() ? new Date().toISOString() : null,
     })
   }, [getAuthService, interfaceLanguageInfo.base])
 
@@ -875,6 +914,29 @@ export function AppProvider({ children }) {
     return access.valid() ? request : { ok: false, reason: 'stale_account' }
   }, [])
 
+  /*
+   * Accounts that existed before the age gate (or were made elsewhere) answer the
+   * same neutral question once after signing in. Until then nothing else opens.
+   */
+  const [ageTick, setAgeTick] = useState(0)
+  const ageConfirmationNeeded = useMemo(() => Boolean(authUser) && !accountAgeConfirmed(authUser, captureLearnerAccess()),
+    [authUser, ageTick])
+  const confirmAdultAge = useCallback(() => {
+    const ok = confirmAccountAdult(captureLearnerAccess())
+    if (ok) setAgeTick(n => n + 1)
+    return ok
+  }, [])
+
+  /* Switch course. Durable before visible; each course keeps its own progress. */
+  const chooseCourse = useCallback((courseId) => {
+    const access = captureLearnerAccess()
+    if (!access.valid() || !isCourseOffered(courseId, nativeLanguageInfo)) return false
+    if (!writeActiveCourse(access, courseId)) return false
+    setChosenCourse(previous => access.valid() ? courseId : previous)
+    setEpisodeArcVersion(previous => access.valid() ? previous + 1 : previous)
+    return access.valid()
+  }, [nativeLanguageInfo])
+
   const exitEpisode = useCallback(() => {
     const access = captureLearnerAccess()
     if (!access.valid()) return false
@@ -957,7 +1019,7 @@ export function AppProvider({ children }) {
 
   const previewSession = useCallback((durationMode) => {
     const mode = durationMode || preferredDuration
-    return getOrCreateSession(loadLearnerModel(), ARC, { durationMode: mode, stored: dailySession ?? undefined, ...sessionContext() })
+    return getOrCreateSession(loadLearnerModel(), currentArc(), { durationMode: mode, stored: dailySession ?? undefined, ...sessionContext() })
   }, [dailySession, preferredDuration, sessionContext])
 
   const chooseDuration = useCallback((mode) => {
@@ -971,7 +1033,7 @@ export function AppProvider({ children }) {
     if (replan) {
       const model = loadLearnerModel()
       if (!access.valid()) return false
-      next = getOrCreateSession(model, ARC, { durationMode: mode, stored: dailySession ?? undefined, ...sessionContext() })
+      next = getOrCreateSession(model, currentArc(), { durationMode: mode, stored: dailySession ?? undefined, ...sessionContext() })
       if (!next || !access.valid()) return false
       // Another tab can start, advance or replace today's plan while this tab
       // still shows the old duration selector. Check the durable cursor before
@@ -981,7 +1043,7 @@ export function AppProvider({ children }) {
         const raw = readStoredSessionRaw(access)
         if (!access.valid()) return false
         if (raw !== null) {
-          storedSession = normalizeSession(JSON.parse(raw), ARC)
+          storedSession = normalizeSession(JSON.parse(raw), currentArc())
           if (!storedSession) return false
         }
       } catch { return false }
@@ -1006,7 +1068,7 @@ export function AppProvider({ children }) {
       try {
         const raw = readStoredSessionRaw(access)
         if (!access.valid() || raw === null) return false
-        storedSession = normalizeSession(JSON.parse(raw), ARC)
+        storedSession = normalizeSession(JSON.parse(raw), currentArc())
       } catch { return false }
       if (!access.valid() || !storedSession || storedSession.id !== dailySession.id
         || storedSession.dayKey !== dailySession.dayKey
@@ -1035,7 +1097,7 @@ export function AppProvider({ children }) {
     if (!access.valid()) return false
     const planned = dailySession && dailySession.status !== 'completed'
       ? dailySession
-      : getOrCreateSession(loadLearnerModel(), ARC, { durationMode: preferredDuration, ...sessionContext() })
+      : getOrCreateSession(loadLearnerModel(), currentArc(), { durationMode: preferredDuration, ...sessionContext() })
     if (!access.valid() || !planned || planned.status === 'completed') return false
     // A second tab may have advanced or replaced the plan since this render.
     // Starting from a stale React snapshot must not rewind its durable cursor.
@@ -1044,7 +1106,7 @@ export function AppProvider({ children }) {
       const raw = readStoredSessionRaw(access)
       if (!access.valid()) return false
       if (raw !== null) {
-        storedSession = normalizeSession(JSON.parse(raw), ARC)
+        storedSession = normalizeSession(JSON.parse(raw), currentArc())
         if (!storedSession) return false
       }
     } catch { return false }
@@ -1097,7 +1159,7 @@ export function AppProvider({ children }) {
     try {
       const raw = readStoredSessionRaw(access)
       if (!access.valid() || raw === null) return false
-      storedSession = normalizeSession(JSON.parse(raw), ARC)
+      storedSession = normalizeSession(JSON.parse(raw), currentArc())
     } catch { return false }
     if (!access.valid() || !storedSession || storedSession.id !== dailySession.id
       || storedSession.dayKey !== dailySession.dayKey
@@ -1127,7 +1189,7 @@ export function AppProvider({ children }) {
       try {
         const raw = readStoredSessionRaw(access)
         if (!access.valid() || raw === null) return false
-        storedSession = normalizeSession(JSON.parse(raw), ARC)
+        storedSession = normalizeSession(JSON.parse(raw), currentArc())
       } catch { return false }
       const storedBlock = storedSession?.blocks?.[storedSession.currentBlockIndex]
       if (!access.valid() || !storedSession || storedSession.id !== dailySession.id
@@ -1214,6 +1276,15 @@ export function AppProvider({ children }) {
     await getAuthService().signOut()
     applyProviderSession(null, 'SIGNED_OUT')
   }, [getAuthService, applyProviderSession])
+
+  // Our API still refused the session after one renewal (auth/sessionToken.js,
+  // only while VITE_AUTH_SEND_TOKEN is on): back to sign-in with the standard
+  // "sign in again" message, by the same path as logout. Local progress is not
+  // touched: it stays on this device under the account for the next sign-in.
+  useEffect(() => onSignInRequired(() => {
+    setAuthProviderError('session_restore_failed')
+    getAuthService().signOut().catch(() => {}).finally(() => applyProviderSession(null, 'SIGNED_OUT'))
+  }), [getAuthService, applyProviderSession])
 
   const completeOnboarding = useCallback((profileData) => {
     const access = captureLearnerAccess()
@@ -1703,6 +1774,7 @@ export function AppProvider({ children }) {
          */
         topicContext: learnerHasSpoken ? null : providerTopicContext(conversationTopic),
         learningMemory: learningMemoryPayload(loadLearnerModel()),
+        assistance: assisted ? 'suggestion_sent' : 'none',
       })
       if (!chatStillCurrent()) return
 
@@ -1740,7 +1812,8 @@ export function AppProvider({ children }) {
         id: `l${Date.now()}`,
         role: 'lingua',
         text: response.reply,
-        audioEligible: profile.style !== 'translation',
+        // a safety or guided reply is in the learner's language: never read aloud as English
+        audioEligible: profile.style !== 'translation' && !['safety', 'guided'].includes(response.provider),
         feedback: {
           correction:  response.correction  || null,
           why:         response.explanation || null,
@@ -1862,6 +1935,8 @@ export function AppProvider({ children }) {
       nativeLanguage, nativeLanguageInfo, interfaceReady,
       interfaceLanguage, interfaceLanguageInfo,
       targetLanguage,
+      activeCourse, chooseCourse,
+      ageConfirmationNeeded, confirmAdultAge,
       setNativeLanguage: updateNativeLanguage,
       updateNativeLanguage,
       t,
@@ -1890,7 +1965,7 @@ export function AppProvider({ children }) {
       messages, sendMessage, clearMessages, isTyping,
       sessionId, localProgress, resetLocalProgress,
       chatAppearance, setChatAppearance,
-      connectionNotice, memoryNotice,
+      connectionNotice, memoryNotice, progressSaveFailing,
       selectedMessage, selectMessage,
       mobileSheet, setMobileSheet,
       messagesEndRef,
