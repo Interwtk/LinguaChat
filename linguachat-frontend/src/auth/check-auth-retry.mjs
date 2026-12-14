@@ -269,6 +269,43 @@ await scenario('a retry that ends after logout cannot sign out a new session, ev
   assert.deepEqual([calls.length, seen.count], [2, 0])
 })
 
+await scenario('only the four same-origin API targets receive session requests', async () => {
+  noteSession(account('a', 'first'))
+  const { calls, fetchImpl } = api(() => 200)
+  const targets = ['https://elsewhere.invalid/api/chat', '//other.invalid/api/chat', '/api/chat?extra',
+    '/api/chat/../chat', '/api/learning/evaluate', '/api/chat#more', 'http://127.0.0.1:8000/chat']
+  for (const url of targets) {
+    await assert.rejects(authorizedFetch(url, {}, { env: ON, fetchImpl }), /API destination/)
+  }
+  assert.equal(calls.length, 0)
+})
+
+await scenario('both attempts refuse redirects, ambient credentials and caches', async () => {
+  noteSession(account('a', 'first'))
+  registerSessionRefresher(async () => account('a', 'second'))
+  const seen = []
+  const fetchImpl = async (_, init) => {
+    seen.push([init.redirect, init.cache, init.credentials, init.mode, init.headers.Authorization])
+    return { status: seen.length === 1 ? 401 : 200 }
+  }
+  await authorizedFetch('/api/chat/forget', { redirect: 'follow' }, { env: ON, fetchImpl })
+  assert.deepEqual(seen, ['first', 'second'].map(id => ['error', 'no-store', 'omit', 'same-origin', 'Bearer ' + id]))
+})
+
+for (const retry of [false, true]) {
+  await scenario('discard a late success on ' + (retry ? 'retry' : 'initial response'), async () => {
+    noteSession(account('a', 'first'))
+    registerSessionRefresher(async () => account('a', 'second'))
+    const { fetchImpl } = api((_, n) => {
+      if (retry && n === 1) return 401
+      noteSession(null)
+      noteSession(account('b', 'third'))
+      return 200
+    })
+    await assert.rejects(authorizedFetch('/api/premium/status', {}, { env: ON, fetchImpl }), /Session changed/)
+  })
+}
+
 // Compile the real API adapter and token module together. Only a synthetic
 // request is allowed, including for the build with the opt-in flag set.
 for (const enabled of [false, true]) {
