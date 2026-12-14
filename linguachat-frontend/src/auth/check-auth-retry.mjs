@@ -306,6 +306,19 @@ for (const retry of [false, true]) {
   })
 }
 
+await scenario('do not deliver JSON that finished after the active account changed', async () => {
+  noteSession(account('a', 'first'))
+  const fetchImpl = async () => ({
+    ok: true, status: 200,
+    async json() {
+      noteSession(account('b', 'next'))
+      return { privateResult: true }
+    },
+  })
+  const answer = await authorizedFetch('/api/chat', {}, { env: ON, fetchImpl })
+  await assert.rejects(answer.json(), /Session changed/)
+})
+
 // Compile the real API adapter and token module together. Only a synthetic
 // request is allowed, including for the build with the opt-in flag set.
 for (const enabled of [false, true]) {

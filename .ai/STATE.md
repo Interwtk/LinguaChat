@@ -1,5 +1,7 @@
 # STATE — where LinguaChat actually is
 
+> Start with [current status](../STATE.md) and [tasks](../TASKS.md). The earlier coordination notes below are historical.
+
 Updated after the A1–C2 Curriculum Foundry, final supervisor acceptance, release-candidate hardening, `LC-DOC-002`, `LC-PED-002`, `LC-OPS-021` (PR #100), `LC-I18N-006` (PR #108), the merged cloud/Auth coordination `LC-OPS-027` (PR #128), real public-client Auth `LC-AUTH-001` (PR #130), branded Auth email templates (PR #131) and the latest B1 evidence hardening (PR #133). A1 arcs 6–7 and the integrated A2–C2 auxiliary-language surface remain genuinely localized in es/pt/fr/it/de/ja/ar. A1–C2 remain closed.
 
 ## Product contract
@@ -41,13 +43,7 @@ The integrated runtime currently contains 171 curriculum episodes across Pre-A1 
 
 ## Current claimable work
 
-`LC-CLOUD-001` is the single IN_PROGRESS **client-side** phase and resumes the existing Draft PR #123 / branch `chatgpt/lc-cloud-preferences-foundation` against current main. The connected Supabase account was re-verified read-only on 2026-10-06: the LinguaChat project is `dcwrkhgmjvduiuczhcsr` (`LinguaChat`, `ca-central-1`, `ACTIVE_HEALTHY`). Engineering may reconcile #123 with merged Auth and implement/test the authorized public-browser sync mechanics against that exact project only; it must not create or mutate schema/policies in this phase.
-
-This phase must preserve local progress on first login, bind every browser read/write to the verified session user, and deterministically prove offline→online merge without duplicates/data loss, idempotent repeat sync, and logout/account-switch isolation. PR #123 stays Draft while this phase advances.
-
-The RLS/schema proof is a final owner-gated condition of the same `LC-CLOUD-001` task, not a second serial queue task. CLAUDE.md still requires reproducible migrations plus A↔B/anonymous denial proof, while current permission forbids repository-level Supabase resources, backend/direct-Postgres work and untracked manual DDL. Client work may continue on #123 now, but keep #123 Draft and keep `LC-CLOUD-001` IN_PROGRESS until the owner explicitly authorizes a narrow reproducible schema/RLS mechanism and that proof is completed on the same PR.
-
-The older wording that blocked all work on PR #128 is obsolete: #128 and Auth PR #130 are merged. Resume #123 instead of creating a duplicate sync branch, while keeping the infrastructure gate honest.
+LC-SEC-002 is under review in #140. The earlier #123 is merged. Its preference mapping does not establish cross-account RLS, migration or rollback safety. LC-CLOUD-001 stays blocked for authorized data checks. Keep real auth and billing off. Do not restart archived automation.
 
 ## A1 availability remains separately blocked
 

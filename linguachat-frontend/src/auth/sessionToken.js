@@ -129,7 +129,16 @@ export async function authorizedFetch(url, init = {}, { env, fetchImpl = globalT
       headers: { ...headers, ...authHeaders(env) },
     })
     if (generation !== started && response.status !== 401) throw new Error('Session changed')
-    return response
+    if (typeof response.json !== 'function') return response
+    // Fetch resolves at the headers. A logout can still happen while JSON arrives.
+    return {
+      ok: response.ok, status: response.status, headers: response.headers,
+      async json() {
+        const data = await response.json()
+        if (generation !== started) throw new Error('Session changed')
+        return data
+      },
+    }
   }
   const answer = await send()
   if (answer.status !== 401 || generation !== started) return answer

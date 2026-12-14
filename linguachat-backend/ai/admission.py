@@ -1,0 +1,62 @@
+"""Optional server admission policy. Nothing here provisions or activates a store.
+
+A store transaction loads and atomically commits all named records or raises,
+with a shared clock and expiry. Readers on every instance must serialize on the
+same keys. Never install the test double as an application store.
+"""
+from contextlib import contextmanager
+from hashlib import sha256
+from uuid import uuid4
+
+from ai.remote_budget import MAX_INPUT_BYTES, OUTPUT_LIMITS
+
+
+class Admission:
+    """Costs are integer upper bounds per call supplied by a reviewed price policy.
+
+    A reservation charges the whole bound, even on timeout. No positive default.
+    Slots are released on exit or expire after a crashed worker. Historical
+    counters expire independently from leases. The store supplies server UTC.
+    """
+    def __init__(self, store, prices, *, daily_budget=0, account_budget=0,
+                 per_minute=6, concurrency=1):
+        self.store = store
+        self.prices = dict(prices)
+        self.daily = daily_budget
+        self.account = account_budget
+        self.rate = per_minute
+        self.slots = concurrency
+
+    @contextmanager
+    def __call__(self, subject, kind, model, size, cap):
+        cost = self.prices.get((model, kind))
+        if (not subject or type(cost) is not int or cost <= 0 or not 0 < size <= MAX_INPUT_BYTES
+                or kind not in OUTPUT_LIMITS or cap != OUTPUT_LIMITS[kind]):
+            yield False
+            return
+        key = "ai:v1:" + sha256(subject.encode()).hexdigest()
+        global_key = "ai:v1:total"
+        lease = uuid4().hex
+        allowed = False
+        with self.store.transaction(global_key, key, ttl=172800) as (now, records):
+            # Keep only the current day, the sliding minute and active leases.
+            day = int(now // 86400)
+            total = records.get(global_key, {})
+            user = records.get(key, {})
+            total_used = total.get("used", 0) if total.get("day") == day else 0
+            user_used = user.get("used", 0) if user.get("day") == day else 0
+            recent = [at for at in user.get("recent", []) if at > now - 60]
+            leases = {k: end for k, end in user.get("leases", {}).items() if end > now}
+            if (total_used + cost <= self.daily and user_used + cost <= self.account
+                    and len(recent) < self.rate and len(leases) < self.slots):
+                allowed = True
+                leases[lease] = now + 120
+                records[global_key] = {"day": day, "used": total_used + cost}
+                records[key] = {"day": day, "used": user_used + cost,
+                                "recent": [*recent, now], "leases": leases}
+        try:
+            yield allowed
+        finally:
+            if allowed:
+                with self.store.transaction(key, ttl=172800) as (_, records):
+                    records[key]["leases"].pop(lease, None)

@@ -6,7 +6,7 @@ Ningún mercado está habilitado comercialmente. **No se promete cumplimiento le
 
 | Mercado | Beta gratuita limitada (adultos, por invitación) | Venta | Condición para habilitar la venta |
 |---|---|---|---|
-| **Chile** | Posible tras la QA real de autenticación y con el contacto de privacidad configurado | **Pendiente de revisión legal y tributaria** | Contador (inicio de actividades, régimen, documentos de venta), revisión legal (Ley 19.628 y Ley 21.719 desde el 1-12-2026, Ley 19.496 del consumidor), procesador aprobado por escrito |
+| **Chile** | Posible tras la QA real de autenticación y con el contacto de privacidad configurado | **Pendiente de revisión legal y tributaria** | Contador (inicio de actividades, régimen, documentos de venta), revisión legal (Ley 19.628 y Ley 21.719 desde el 15-10-2027, Ley 19.496 del consumidor), procesador aprobado por escrito |
 | **Estados Unidos** | Posible con las mismas condiciones | **Pendiente de revisión de privacidad, consumidores y comercialización** | Revisión de privacidad estatal (CCPA/CPRA y otras), renovaciones automáticas (ROSCA y leyes estatales), COPPA (solo adultos), impuestos indirectos vía MoR |
 | **UE/EEE** | No | **No habilitar** | Representante art. 27 RGPD, base jurídica y transferencias, AI Act art. 50 si hay IA generativa, IVA OSS vía MoR, derecho de desistimiento |
 | **Japón** | No | **No habilitar** | Aviso APPI y transferencias, Ley de Transacciones Comerciales Especificadas (表示), consumo vía MoR |
@@ -38,8 +38,8 @@ El bloqueo técnico por país no existe todavía. Mientras tanto, la beta se dis
 
 | Obligación | Fuente oficial | Aplicabilidad | Estado actual | Medida implementada | Bloqueo | Revisión profesional |
 |---|---|---|---|---|---|---|
-| Ley 21.719 (nuevo régimen de datos, Agencia, derechos ARCOP+, brechas) | https://www.bcn.cl/leychile/navegar?idNorma=1209272 | Sí (responsable establecido en Chile) | Publicada 13-12-2024; **vigencia 1-12-2026** (art. 1° transitorio, verificado). Boletín 18.623-07 propone postergar a 2027: **es un proyecto, no ley** (aprobado en general en comisión, 20-10-2026) | DISEÑO: aviso de privacidad (borrador), flujo de derechos y borrado (pendiente en producto) | **Sí** para cobrar a usuarios chilenos desde 1-12-2026 | Sí; revisar el boletín justo antes de lanzar |
-| Ley 21.719, transferencias internacionales (arts. 27–29) | Ídem | Sí (Vercel y Supabase en EE. UU.) | Desde 1-12-2026; lista de adecuación de la Agencia NO VERIFICADA | NO: faltan los DPA firmados | Condicional | Sí |
+| Ley 21.719 y derechos sobre datos personales | [Texto vigente del artículo primero transitorio](https://www.bcn.cl/leychile/navegar?idNorma=1209272) y [Ley 21.855](https://www.bcn.cl/leychile/Navegar?idNorma=1230520&idVersion=2026-11-23) | Revisar para el responsable en Chile | La reforma publicada el 23-11-2026 trasladó al **15-10-2027** la vigencia de las modificaciones de los artículos primero, segundo y tercero permanentes | Aviso en borrador. Faltan pruebas de acceso, portabilidad, supresión y respuesta a incidentes | Mantener bloqueado el lanzamiento comercial | Revisión profesional de plazos y obligaciones actuales antes de abrir la beta |
+| Ley 21.719, transferencias internacionales (arts. 27–29) | Ídem | Inventariar regiones y subencargados reales por proveedor | Revisar el régimen aplicable ahora y desde 15-10-2027 | Faltan revisión de contratos y garantías | Condicional | Sí |
 | Ley 19.628 (régimen vigente hasta 21.719) | https://www.bcn.cl/leychile/navegar?idNorma=141599 | Sí | Vigente | PARCIAL: borrador de aviso; falta el consentimiento informado en el registro | Sí (base) | Sí |
 | Ley 19.496 + Ley 21.398: retracto 10 días en contratos a distancia; confirmación art. 12 A | https://www.bcn.cl/leychile/navegar?idNorma=61438 · https://www.bcn.cl/leychile/navegar?idNorma=1170235 | Sí (B2C) | Vigente; texto consolidado NO VERIFICADO | DISEÑO (plan de monetización) | **Sí** para cobrar | Sí: cómo aplica a una suscripción de acceso inmediato |
 | Decreto 52/2024 (exclusiones de retracto; aviso previo destacado) | https://www.diariooficial.interior.gob.cl/publicaciones/2024/08/27/43935/01/2535265.pdf | Sí, si se excluye el retracto | En vigor 28-02-2025 [SEC] | NO | Sí, si se usa la exclusión | Sí |
@@ -99,6 +99,6 @@ El bloqueo técnico por país no existe todavía. Mientras tanto, la beta se dis
    - textos de retracto y renovación (Chile, California, UE);
    - pantalla final en japonés si se vende en Japón.
    - Un *Merchant of Record* resuelve la mayor parte del IVA y del impuesto de ventas, **no** las obligaciones de privacidad ni de consumidor.
-3. **1-12-2026:** la Ley 21.719 entra en vigor **un día después** de la fecha objetivo de la beta. La beta debe lanzarse ya alineada con 21.719.
+3. La nueva fecha del 15-10-2027 no suspende los deberes vigentes. Validar con asesoría chilena el régimen actual, la transición, la base de tratamiento y los derechos antes de lanzar.
 
 Detalle completo, con las 14 dudas no verificadas: `docs/legal/research/2026-11-01-regulatory-research.md`.

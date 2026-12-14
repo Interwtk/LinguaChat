@@ -5,26 +5,32 @@ Move a whole task block between sections when its state changes.
 
 ## Ownership, so two agents cannot collide
 
-A task is claimed on `main` by moving it to IN_PROGRESS and filling `owner` and
-`branch` in the same commit before functional work starts. Resume an existing
-branch/PR instead of duplicating it.
+Use one reviewed PR and record its owner and branch here. Never write directly
+to main to claim work. Resume an existing branch/PR instead of duplicating it.
 
 ---
 
 ## IN_PROGRESS
 
-- [LC-CLOUD-001] Resume #123 client-side sync integration after merged Auth
-  owner:  chatgpt-engineering
-  branch: chatgpt/lc-cloud-preferences-foundation
-  PR:     #123
-  scope:  resume the existing preference-mapping branch against current main and implement only the authorized public-browser client sync mechanics against the verified LinguaChat Supabase project `dcwrkhgmjvduiuczhcsr`; no schema/DDL/policy mutation belongs to this phase
-  done:   reconcile #123 with current main/Auth; preserve local progress on first login; bind every browser read/write to the verified session user; deterministically prove offline→online merge without duplication/data loss, idempotent repeated sync, and logout/account-switch isolation with repository tests. Keep #123 Draft and keep this same task IN_PROGRESS until the owner explicitly authorizes a narrow reproducible schema/RLS mechanism and the same PR proves migration reproducibility plus A↔B and anonymous denial, measured database growth and bytes per user against the documented storage budget. Client-side work may advance before that authorization, but #123 must not claim merge readiness. The complete acceptance gate in docs/architecture/supabase-beta-plan.md section 12 is mandatory: document the exact LinguaChat project ID without secrets; demonstrate existing local learner progress migrating to cloud without loss under an explicitly authorized progress schema; review security and performance advisors; pass full frontend/backend QA and real 390px/1440px browser journeys; and obtain two consecutive clean cycles after the final fix. Before completion, rehearse and attach rollback evidence for every rollout stage under the governing plan and its section 10: disable sync, restore the pre-import local backup, and recover authorized migrations without learner-progress loss. Preference-only sync cannot complete this task or establish beta readiness.
+- [LC-SEC-002] Harden account, provider and browser boundaries for 1.0
+  owner:  Codex
+  branch: codex/security-boundaries-1
+  PR:     #140
+  scope:  synthetic security regressions, privacy and gated release evidence
+  done:   reviewed PR, two clean cycles on the same revision and no production changes
 
 ## TODO — ordered; take the first unclaimed one you are allowed to do
 
 _(none — the queue is open)_
 
 ## BLOCKED
+
+- [LC-CLOUD-001] Complete cloud acceptance after the client preference PR
+  owner:  unclaimed
+  branch: none
+  blocked-on: owner approval for isolated data validation
+  why:    #123 is merged. The client mapping alone does not prove RLS or sync safety.
+  done:   follow section 12 of docs/architecture/supabase-beta-plan.md in the existing project only after approval. Record the approved project identity without secrets. Prove reproducible migration, anonymous and cross-account denial, restore and rollback at every stage, offline merge and idempotency, account switches and logout, initial import without loss, bytes per user and growth budgets, security and performance advisors, 390px and 1440px journeys and two complete clean cycles.
 
 - [LC-PROD-002] Explicit A1 availability decision gate
   owner:  unclaimed

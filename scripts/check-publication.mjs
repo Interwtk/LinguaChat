@@ -24,6 +24,11 @@ const reports = paths.filter(p => /^(?:docs\/(?:release|audits|project)\/.*|STAT
 const problems = reports.filter(p => personal(staged(p)))
 assert.equal(problems.length, 0, 'personal data patterns in reports, inspect privately')
 console.log('check-publication: %d reports checked for profile paths and email addresses', reports.length)
+// Regression guard for this reviewed inventory. This is not a SQL sandbox.
+const sql = staged('docs/release/2026-11-supabase-inventory-readonly.sql').replace(/--[^\n]*/g, '').trim()
+assert.match(sql, /^begin;\s*set transaction read only;[\s\S]*rollback;$/i)
+assert.doesNotMatch(sql, /pg_get_(trigger|constraint|function)def|p\.prosrc\s+from|p\.proconfig\s+as settings|\bqual,\s*with_check/i)
+assert.ok(sql.split(';').slice(2, -2).every(stmt => /^\s*select\s/i.test(stmt)))
 const config = JSON.parse(staged('vercel.json'))
 assert.deepEqual(config.git?.deploymentEnabled, { main: false, 'codex/security-boundaries-1': false }, 'keep the main deployment lock, including no matching positive wildcard')
 assert.ok(!paths.includes('vercel.ts'), 'review conflicting deployment config')

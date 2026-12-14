@@ -24,8 +24,8 @@
 
 1. Aprobar el cambio de `CLAUDE.md` y la dependencia `PyJWT[crypto]`.
 2. Fusionar la rama en un PR propio, con el interruptor apagado.
-3. Proyecto actual: leer su JWKS. Con HS256 (JWKS vacío) **no** se activa: ver `jwt-signing-and-revocation.md` §2.
-4. En **Preview** solamente: emisor, audiencia y JWKS; luego `VITE_AUTH_SEND_TOKEN=true` y `LINGUACHAT_AUTH_REQUIRED=true` **a la vez**.
+3. Confirmar el emisor y su JWKS. Un conjunto vacío no acredita el algoritmo. No activar sin claves asimétricas compatibles y adaptador compartido de sesiones probado. Ver [seguridad](../../SECURITY.md).
+4. Solo con autorización separada en un entorno de pruebas protegido, preparar origen de API, emisor, audiencia, JWKS y comprobación de sesión. Mantener apagados ambos indicadores hasta completar esos requisitos.
 5. Recorridos reales, más token válido, vencido, alterado y de otra cuenta.
 
 **Nunca encender el backend sin el frontend**: daría 401 a todos.

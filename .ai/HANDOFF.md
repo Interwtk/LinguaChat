@@ -1,5 +1,7 @@
 # HANDOFF — read this, then start
 
+> Start with [current status](../STATE.md) and [tasks](../TASKS.md). The earlier coordination notes below are historical.
+
 Current after the A1–C2 Curriculum Foundry, `LC-DOC-002`, `LC-PED-002`, `LC-OPS-021` (PR #100), `LC-I18N-006` (PR #108), merged cloud/Auth coordination `LC-OPS-027` (PR #128), merged real Auth `LC-AUTH-001` (PR #130), merged Auth email templates (PR #131), and merged B1 Arc 1 evidence hardening (PR #133). A1 arcs 6–7 and the integrated A2–C2 surface remain honestly localized in all seven implemented auxiliary locales. A1–C2 remain closed.
 
 ## What just happened
@@ -37,13 +39,7 @@ A1 arcs 1–7 are implemented and integrated. A2, B1, B2, C1 and C2 are also int
 
 ## Start here — current task
 
-`LC-CLOUD-001` is the single IN_PROGRESS **client-side** queue task. Resume the existing Draft PR #123 on branch `chatgpt/lc-cloud-preferences-foundation`; do **not** create another sync/preferences branch. The connected Supabase account was re-verified read-only on 2026-10-06 and identifies the LinguaChat project as `dcwrkhgmjvduiuczhcsr` (`LinguaChat`, `ca-central-1`, `ACTIVE_HEALTHY`); no other Supabase project is an allowed target.
-
-The safe work that can proceed now is to reconcile that Draft with merged Auth and implement/test offline-safe learner preference synchronization through the authorized public browser client only: session-user binding, safe first-login import, offline→online merge without duplication/data loss, idempotent repeat sync, and logout/account-switch isolation. Keep #123 Draft while doing this work.
-
-Do **not** invent schema authority. The reproducible schema/RLS proof is a final owner-gated condition inside the same `LC-CLOUD-001` task, not another queue item: cloud-persistence merge proof still requires reproducible schema/RLS plus A↔B and anonymous denial, while current policy forbids repository Supabase resources, direct Postgres/backend Supabase and untracked manual DDL. Client work should continue on #123 meanwhile; keep the PR Draft and the task IN_PROGRESS until explicit owner authorization provides the narrow reproducible mechanism and the proof is complete.
-
-PR #128 is merged; it is no longer the current task. PR #130 is merged; do not rebuild Auth from scratch. PR #131 is merged but email templates remain repository files only, not SMTP delivery proof. PR #133 is merged; B1 still remains unavailable.
+LC-SEC-002 is under review in #140. The earlier #123 is merged. Its preference mapping does not establish cross-account RLS, migration or rollback safety. LC-CLOUD-001 stays blocked for authorized data checks. Keep real auth and billing off. Do not restart archived automation.
 
 ## A1 availability — explicitly blocked
 
@@ -51,7 +47,7 @@ Issue #101 (`LC-PROD-002`) exists for the separate A1 availability decision. Do 
 
 ## Current coordination warning
 
-`.ai/TASKS.md`, `.ai/STATE.md` and `.ai/HANDOFF.md` must tell the same story atomically. The stale PR #128 / blocked-Auth wording is obsolete; the live queue now points to `LC-CLOUD-001` on existing PR #123. Resume existing work instead of duplicating it.
+Keep .ai/TASKS.md, .ai/STATE.md and .ai/HANDOFF.md aligned. Verify the live PR before resuming work. The pre-migration queue does not authorize automation or infrastructure changes.
 
 ## QA discipline
 

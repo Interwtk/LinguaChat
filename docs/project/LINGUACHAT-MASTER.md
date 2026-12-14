@@ -1,5 +1,9 @@
 # LINGUACHAT — MAESTRO DEL PROYECTO
 
+## Trabajo hacia 1.0
+
+La migración terminó en `a24afd4`. Para continuar usar [estado](../../STATE.md), [tareas](../../TASKS.md), [seguridad](../../SECURITY.md) y [roadmap](../../ROADMAP.md). El punto de entrada del servidor de desarrollo y el adaptador de despliegue comparten límites y tratamiento de errores. El proveedor local sigue siendo el predeterminado. Las credenciales privadas son exclusivas del servidor. El control de firma y sesión sigue condicionado a configuración y pruebas reales autorizadas. El inventario SQL revisado no se ha ejecutado. El bloqueo de la rama temporal de seguridad se suma al de main.
+
 ## 0. Estado de la consolidación para Codex · 14 de diciembre de 2026
 
 Este apartado y [AGENTS.md](../../AGENTS.md) son el punto de entrada. Los apartados 1–18
@@ -13,7 +17,7 @@ humana. La cola de Claude, la ejecución por comentarios y el auto-merge están 
 - Base pública verificada antes de la integración. `086323c` en main y `2e42e2d` en beta, con 96 commits de diferencia. El historial beta se conserva por separado porque versiones antiguas de informes contenían datos personales. En main, el punto de recuperación `6c5b046` conserva exactamente el árbol P3 de frontend y la consolidación incorpora la versión actual revisada. Los 25 archivos recuperados coincidían con el árbol de seguridad preparado. El maestro privado y las ramas de trabajo privadas quedan fuera del historial de integración.
 - React 18, Vite y Tailwind en `linguachat-frontend`. El tutor determinista, los cursos, el motor de progreso por cuenta y la recuperación local funcionan sin proveedor de pago. Inglés y español tienen Pre-A1 abierto. Los niveles A1–C2 siguen cerrados. La identidad visual, los cuatro destinos y el papel de Chatto se conservan.
 - FastAPI en `linguachat-backend/main.py`, adaptador `api/index.py`, proveedor local. La verificación opcional usa claves públicas JWKS, ES256/RS256, emisor, audiencia, expiración, sujeto, rol autenticado y exclusión de anónimos. Protege chat, olvido y rutas premium cuando está activa. El identificador de conversación queda asociado a la cuenta y el pase premium se contrasta con su titular.
-- El cliente conserva el token en memoria. Con la opción activada realiza como máximo una renovación compartida y un reintento por petición. Un cambio de sesión invalida solicitudes de renovación pendientes, incluso al volver a entrar en la misma cuenta. El inventario SQL de Supabase está destinado a lectura y no se ejecutó.
+- El adaptador de API mantiene el token en memoria. El SDK de autenticación conserva además su propia sesión persistente. Con la opción activada realiza como máximo una renovación compartida y un reintento por petición. Un cambio de sesión invalida solicitudes de renovación pendientes, incluso al volver a entrar en la misma cuenta. El inventario SQL de Supabase está destinado a lectura y no se ejecutó.
 - [Instalación, dependencias, entorno Linux, arranque y QA](CODEX-CLOUD.md). Los valores seguros son proveedor local, JWT y pagos apagados. Presupuesto adicional cero. `vercel.json` bloquea el despliegue automático de main hasta autorización expresa. Los previews de otras ramas conservan sus reglas. La publicación de código no prueba el estado de producción.
 
 ### Evidencia de integración

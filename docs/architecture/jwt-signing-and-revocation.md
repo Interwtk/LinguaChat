@@ -6,8 +6,8 @@
 
 1. `GET https://<ref>.supabase.co/auth/v1/.well-known/jwks.json`:
    - con `"alg":"ES256"` o `"RS256"`, el proyecto tiene claves asimétricas;
-   - con `{"keys":[]}`, el proyecto firma con el secreto compartido (HS256).
-2. `python linguachat-backend/scripts/token_shape.py < token.txt`, con un token real de una cuenta de prueba, en tu equipo. Muestra `alg`, `kid`, `role`, `is_anonymous`, `amr`, el emisor y la duración; nunca la identidad.
+   - con `{"keys":[]}` falta evidencia de una clave pública utilizable. Confirmar el modo de firma antes de tomar decisiones.
+2. Solo con autorización y en un entorno privado, conectar la entrada estándar de `python linguachat-backend/scripts/token_shape.py` a un emisor de prueba. Evitar tokens en disco, argumentos, logs y PR. El resumen reduce los campos visibles y no comprueba la firma.
 
 ## 2. Las dos alternativas
 
@@ -31,6 +31,8 @@
 
 ## 3. G4: cerrar sesión y revocación
 
+Actualización para 1.0. La tabla describe el modo de firma aislado. El verificador de esta PR exige además una sesión activa cuando Vercel se identifica mediante `VERCEL=1` o se configura el control estricto. No hay adaptador compartido conectado. Las cuatro rutas protegidas devuelven 401 en modo estricto sin ese adaptador. No activar en producción.
+
 | Hecho | Prueba |
 |---|---|
 | Cerrar sesión revoca el *refresh token*: la sesión no se renueva | Ejecutor real: «sign-out revoked the session» (sin ejecutar todavía) |
@@ -48,6 +50,6 @@
 ## 4. Antes de activar (pendiente de autorización)
 
 1. Leer el JWKS y la forma de un token real (§1).
-2. Con JWKS asimétrico: A, sin cambios de código.
+2. Con JWKS asimétrico, aún se necesitan el control de sesiones compartido, validación de aislamiento y aprobación. Ver [SECURITY.md](../../SECURITY.md).
 3. Con HS256: decidir entre B (cambio de `CLAUDE.md`) y un plan de migración. **No** activar A.
 4. Aprobar `CLAUDE.md` y las dependencias fijadas (`requirements-jwt.lock`).
