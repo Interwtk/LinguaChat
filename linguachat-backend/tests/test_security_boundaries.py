@@ -58,3 +58,42 @@ def test_response_limits_and_private_errors(required):
     assert _chat().status_code == 401
     assert "no-store" in _chat().headers["cache-control"]
     assert client.post("/chat", headers=_bearer(), json={"message": "a" * 262145}).status_code == 413
+
+
+def test_deployment_requires_shared_session_check_even_without_optional_flag(required, monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("LINGUACHAT_AUTH_REQUIRE_LIVE_SESSION", "false")
+    assert _status(_bearer()).status_code == 401
+    for value in (None, False, 1, "yes"):
+        monkeypatch.setattr(client.app.state, "session_is_active", lambda *_: value, raising=False)
+        assert _status(_bearer()).status_code == 401
+
+    def unavailable(*_):
+        raise RuntimeError("private-fixture")
+
+    monkeypatch.setattr(client.app.state, "session_is_active", unavailable)
+    reply = _status(_bearer())
+    assert reply.status_code == 401 and "private-fixture" not in reply.text
+
+
+def test_key_rotation_removes_cached_keys_and_rejects_duplicates():
+    documents = iter([JWKS, {"keys": []}])
+    keys = auth.KeyCache(lambda: next(documents), refetch_interval=0)
+    assert keys.find("ec-1")
+    assert keys.find("rotated") is None
+    assert not keys._keys
+    assert not auth._usable_keys({"keys": JWKS["keys"] * 2})
+
+
+def test_keys_never_follow_a_redirect():
+    with pytest.raises(ValueError, match="redirect"):
+        auth._NoRedirect().redirect_request(None, None, 302, "", {}, "https://elsewhere.invalid")
+
+
+def test_cors_and_non_sensitive_validation():
+    for origin, code in [("https://example.invalid", 400), ("http://localhost:5173", 200)]:
+        answer = client.options("/chat", headers={"Origin": origin, "Access-Control-Request-Method": "POST"})
+        assert answer.status_code == code
+        assert "access-control-allow-credentials" not in answer.headers
+    assert _status().headers["x-content-type-options"] == "nosniff"
+    assert _chat().headers["referrer-policy"] == "no-referrer"

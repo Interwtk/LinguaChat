@@ -19,6 +19,7 @@
  * progress stays on the device, under the account, for the next sign-in.
  */
 const HAS_VITE_ENV = typeof import.meta.env === 'object' && import.meta.env !== null
+const PRIVATE_PATHS = new Set(['/api/chat', '/api/chat/forget', '/api/premium/status', '/api/practice/extra/authorize'])
 const RENEWAL_COOLDOWN_MS = 30_000
 
 let current = null
@@ -116,11 +117,22 @@ async function renewOnce(now, started) {
  * 401 handling described above. Network errors are not caught here.
  */
 export async function authorizedFetch(url, init = {}, { env, fetchImpl = globalThis.fetch, now = Date.now } = {}) {
+  if (!sendsToken(env)) return fetchImpl(url, init)
+  if (!PRIVATE_PATHS.has(url)) throw new Error('Untrusted API destination')
   const started = generation
   const sent = current
-  const send = () => fetchImpl(url, { ...init, headers: { ...(init.headers || {}), ...authHeaders(env) } })
+  const send = async () => {
+    const headers = {}
+    if (init.headers?.['Content-Type']) headers['Content-Type'] = init.headers['Content-Type']
+    const response = await fetchImpl(url, {
+      ...init, mode: 'same-origin', credentials: 'omit', redirect: 'error', cache: 'no-store',
+      headers: { ...headers, ...authHeaders(env) },
+    })
+    if (generation !== started && response.status !== 401) throw new Error('Session changed')
+    return response
+  }
   const answer = await send()
-  if (answer.status !== 401 || !sendsToken(env) || generation !== started) return answer
+  if (answer.status !== 401 || generation !== started) return answer
   const renewed = (current && current !== sent) || await renewOnce(now(), started)
   if (generation !== started) return answer
   if (renewed) {

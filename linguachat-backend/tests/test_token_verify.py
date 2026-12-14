@@ -111,7 +111,7 @@ def test_a_valid_token_gives_its_subject(key, algorithm, kid):
 def test_expired_is_rejected_and_the_leeway_is_small():
     now = int(time.time())
     _rejected(_token(exp=now - 120))
-    assert _verifier()[0].subject(_token(exp=now - 5)) == "account-a"
+    assert _verifier()[0].subject(_token(iat=now - 605, exp=now - 5)) == "account-a"
 
 
 def test_not_yet_valid_is_rejected_and_the_leeway_is_small():
@@ -275,7 +275,11 @@ def test_an_oversized_key_set_is_refused_by_the_fetch(monkeypatch):
         def read(self, size):
             return b" " * size
 
-    monkeypatch.setattr(token_verify.urllib.request, "urlopen", lambda *_a, **_k: Answer())
+    class Opener:
+        def open(self, *_a, **_k):
+            return Answer()
+
+    monkeypatch.setattr(token_verify.urllib.request, "build_opener", lambda *_a: Opener())
     with pytest.raises(ValueError, match="too large"):
         REAL_FETCH(JWKS_URL)
 

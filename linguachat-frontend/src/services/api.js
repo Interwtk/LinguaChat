@@ -10,7 +10,7 @@ const authorizedFetch = typeof import.meta.env !== 'undefined' && import.meta.en
 
 // `|| {}`: the checks import this module under plain Node, where there is no env
 const ENV = import.meta.env || {}
-const API_URL = ENV.VITE_API_URL || (ENV.DEV ? 'http://127.0.0.1:8000' : '/api')
+const API_URL = ENV.VITE_API_URL || (ENV.DEV && ENV.VITE_AUTH_SEND_TOKEN !== 'true' ? 'http://127.0.0.1:8000' : '/api')
 const VALID_MODES = new Set(['chat', 'translation', 'correction'])
 
 /*

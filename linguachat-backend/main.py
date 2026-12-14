@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from ai.provider_policy import describe_providers, verify_provider_config
+from app.api_privacy import protect_api
 from app.routes.chat import router as chat_router
 from app.routes.learning import router as learning_router
 from app.routes.premium import router as premium_router
@@ -42,18 +43,20 @@ local_origins = {
 }
 configured_origins = os.getenv("CORS_ORIGINS", "").split(",")
 allowed_origins = local_origins.union(
-    origin.strip() for origin in configured_origins if origin.strip()
+    origin.strip() for origin in configured_origins
+    if origin.strip().startswith("https://") and "*" not in origin and "@" not in origin
 )
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=sorted(allowed_origins),
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type"],
     expose_headers=["X-LinguaChat-Provider"],
 )
 
+protect_api(app)
 app.include_router(chat_router)
 app.include_router(learning_router)
 app.include_router(premium_router)

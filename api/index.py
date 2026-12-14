@@ -12,11 +12,13 @@ os.environ['LINGUACHAT_PREMIUM_ENABLED'] = 'false'
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'linguachat-backend'))
 
 from fastapi import FastAPI
+from app.api_privacy import protect_api
 from app.routes.chat import router as chat_router
 from app.routes.learning import router as learning_router
 from app.routes.premium import router as premium_router
 
 app = FastAPI(title='LinguaChat Preview API', docs_url=None, redoc_url=None)
+protect_api(app)
 app.include_router(chat_router, prefix='/api')
 app.include_router(learning_router, prefix='/api')
 app.include_router(premium_router, prefix='/api')
