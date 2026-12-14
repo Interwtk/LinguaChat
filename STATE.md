@@ -10,6 +10,9 @@ La base de revisión es main en `a24afd4`. La [PR #140](https://github.com/Inter
 - [Revisión 6d47c0e](https://github.com/Interwtk/LinguaChat/actions/runs/49352858800). Backend con 1973 aprobadas y 28 omitidas. check:all 120/120 y build con salida 0, 27 de recuperación, 7 de claves públicas, 7 de sesión e integridad 30/30. En borrador se omitieron los dos trabajos de evidencia formal. La revisión posterior añade cuotas con almacén simulado, control al finalizar JSON, inventario SQL minimizado y continuidad. Los recuentos intermedios no acreditan esa revisión.
 - Sin medición de conjuntos sellados, pruebas de cuentas reales, consultas a Supabase, llamadas de IA de pago, modificaciones de producción o escritura en ramas históricas.
 
+- [Ciclo intermedio en 7ecb384](https://github.com/Interwtk/LinguaChat/actions/runs/49354555329). Cinco trabajos aprobados incluyendo evidencia y control formal. 120/120 de frontend, 28 de sesión y reintento, 30 de integridad y 1976 de backend con 28 omitidas. Tras recuperar G5 y G6 se reinicia el conteo.
+- [Ampliación de G5](https://github.com/Interwtk/LinguaChat/actions/runs/49415725767) en 74ffd7d. Backend 1984 aprobadas y 28 omitidas. Dos procesos compiten por el último cupo de solicitudes y de IA con un almacén temporal de prueba. Los criterios G5 y G6 están en [el maestro](docs/project/LINGUACHAT-MASTER.md). La ejecución reprodujo dos fallos de G6 en 31 casos. Un token renovado y rechazado no iniciaba el enfriamiento, y una solicitud sin sesión intentaba renovar al recibir 401. Ambos casos conservan su aserción. Se agregan pruebas de la lectura inicial tardía.
+
 ## Operación
 
 [AGENTS.md](AGENTS.md) y [guía de Cloud](docs/project/CODEX-CLOUD.md) para ejecución. Mantener proveedor local, JWT y pagos apagados. El control de despliegue Git desactiva main y la rama temporal de esta revisión. La antigua PR #123 se fusionó, quedan pruebas de datos pendientes. No iniciar workers retirados.

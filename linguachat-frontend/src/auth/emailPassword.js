@@ -5,7 +5,7 @@
  * The actual client is injected so auth behavior is testable without network,
  * secrets, SMTP or account creation.
  */
-import { noteSession, registerSessionRefresher } from './sessionToken.js'
+import { noteSession, registerSessionRefresher, sessionRevision } from './sessionToken.js'
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function requireEmail(value) {
@@ -119,7 +119,10 @@ export function createEmailPasswordAuth(client, { origin } = {}) {
     },
 
     async getSession() {
-      const data = unwrap(await client.auth.getSession())
+      const started = sessionRevision()
+      const result = await client.auth.getSession()
+      if (sessionRevision() !== started) return null
+      const data = unwrap(result)
       noteSession(data?.session ?? null)
       return data?.session ?? null
     },

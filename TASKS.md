@@ -6,8 +6,8 @@
 
 ## Siguientes tareas por prioridad
 
-1. Confirmar con el responsable los criterios originales de G5 y G6. Mantener la prueba de cambio de cuenta durante fetch, lectura JSON y renovación.
-2. Validar con infraestructura autorizada el almacenamiento compartido para revocación y cuotas. Las pruebas de concurrencia y límites usan dos instancias de la política con un almacén simulado. No habilitar el proveedor ni almacenar identificadores en logs.
+1. G5 y G6 recuperados en el maestro. Antes de activar, validar sesión compartida, cuota y rechazo de errores con dos instancias, sin abrir rutas o restaurar datos de otra cuenta.
+2. Validar con infraestructura autorizada el almacenamiento compartido para revocación y cuotas. El ensayo actual usa dos procesos con un doble y un archivo SQLite temporal. Falta validar el almacén de red. No habilitar el proveedor ni almacenar identificadores en logs.
 3. Completar el control de sesión en navegador, cachés, cabeceras del documento y CSRF. Mantener recuperación PKCE e impedir que el cambio de cuenta revele respuestas de la anterior.
 4. Revisar de forma privada el alcance de los datos históricos. Autorizar por separado cada corrección de punta, intervención de soporte o alteración del historial.
 5. Confirmar firma, sesiones y RLS solo con permiso y entorno protegido. Revisar contratos de eliminación, exportación y retención antes de habilitar la persistencia. LC-CLOUD-001 sigue bloqueada aunque #123 se fusionó.

@@ -25,6 +25,12 @@ const RENEWAL_COOLDOWN_MS = 30_000
 let current = null
 let principal = null
 let generation = 0
+let revision = 0
+
+// Opaque sequence for asynchronous SDK reads. Never expose the credential.
+export function sessionRevision() {
+  return revision
+}
 let refresher = null
 let renewal = null          // the renewal in flight, shared
 let lastFailedRenewal = -Infinity
@@ -33,6 +39,7 @@ const listeners = new Set()
 
 /* Called by the auth adapter with every session it sees; null signs out. */
 export function noteSession(session) {
+  revision++
   const token = session && typeof session.access_token === 'string' ? session.access_token : null
   const next = token && token.length <= 8192 ? token : null
   const id = next ? session?.user?.id ?? null : null
@@ -95,6 +102,7 @@ async function renewOnce(now, started) {
       if (session && current === before) {
         const token = session.access_token
         if (typeof token === 'string' && token && token.length <= 8192 && token !== before) {
+          revision++
           current = token
           notified = false
         }
@@ -141,13 +149,15 @@ export async function authorizedFetch(url, init = {}, { env, fetchImpl = globalT
     }
   }
   const answer = await send()
-  if (answer.status !== 401 || generation !== started) return answer
+  if (answer.status !== 401 || !sent || generation !== started) return answer
   const renewed = (current && current !== sent) || await renewOnce(now(), started)
   if (generation !== started) return answer
   if (renewed) {
     const retried = current
     const again = await send()
     if (again.status !== 401 || generation !== started || retried !== current) return again
+    // A successful SDK renewal followed by another 401 is still a failure.
+    lastFailedRenewal = now()
     requestSignIn()
     return again
   }
@@ -157,6 +167,7 @@ export async function authorizedFetch(url, init = {}, { env, fetchImpl = globalT
 
 /* Tests only: forget every module-level state. */
 export function resetSessionTokenForTests() {
+  revision++
   generation++
   principal = null
   current = null

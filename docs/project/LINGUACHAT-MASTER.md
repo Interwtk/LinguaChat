@@ -4,6 +4,18 @@
 
 La migración terminó en `a24afd4`. Para continuar usar [estado](../../STATE.md), [tareas](../../TASKS.md), [seguridad](../../SECURITY.md) y [roadmap](../../ROADMAP.md). El punto de entrada del servidor de desarrollo y el adaptador de despliegue comparten límites y tratamiento de errores. El proveedor local sigue siendo el predeterminado. Las credenciales privadas son exclusivas del servidor. El control de firma y sesión sigue condicionado a configuración y pruebas reales autorizadas. El inventario SQL revisado no se ha ejecutado. El bloqueo de la rama temporal de seguridad se suma al de main.
 
+### G5 · Límites por cuenta
+
+El maestro del 03-12-2026 identificaba como pendiente el estado compartido. Toda solicitud protegida comparte el límite de la identidad autenticada por el servidor. Ni el identificador de conversación, ni el rol declarado, ni el usuario enviado en el cuerpo cambian el titular. Controlar tasa, simultaneidad y gasto de IA entre instancias. La memoria de un proceso es insuficiente.
+
+En #140 se añaden una ventana móvil común para las cuatro rutas, cupos concurrentes, reservas de IA por titular y globales, y un adaptador para transacciones compartidas. La prueba de dos procesos usa un doble transaccional con SQLite temporal en CI. No hay servicio nuevo, gasto, credenciales o almacenamiento de producción configurado. Falta probar reloj, concurrencia, consistencia, fallos y expiración en un almacén de red autorizado. El control requiere además G3 y G4.
+
+### G6 · Recuperación de sesiones ante 401
+
+Con `VITE_AUTH_SEND_TOKEN=true`, `authorizedFetch` protege `/chat`, `/chat/forget`, `/premium/status` y `/practice/extra/authorize` bajo /api. Un 401 permite una sola renovación compartida y un único reintento por solicitud. Si vuelve a fallar se regresa al acceso con aviso y se preserva el progreso. El enfriamiento tras un fallo dura 30 segundos. Una respuesta anterior nunca debe renovar, reenviar el cuerpo ni cerrar una sesión posterior. 429 y 503 no son errores de identidad.
+
+La base pasó de 16 comprobaciones iniciales a 23 durante la migración. Mantener esta implementación y sus pruebas. Las nuevas regresiones cubren destino, respuestas tardías, lectura de JSON, restauración inicial del SDK, enfriamiento y separación de cuentas. `/learning/evaluate` mantiene su contrato independiente sin token, sin memoria por titular ni reserva remota. Ver [fronteras y validación pendiente](../../SECURITY.md).
+
 ## 0. Estado de la consolidación para Codex · 14 de diciembre de 2026
 
 Este apartado y [AGENTS.md](../../AGENTS.md) son el punto de entrada. Los apartados 1–18

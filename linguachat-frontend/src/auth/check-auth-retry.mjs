@@ -212,6 +212,10 @@ await scenario('the app returns to sign-in with the standard message and erases 
   const block = app.slice(start, app.indexOf('), [getAuthService, applyProviderSession])', start))
   assert.match(block, /setAuthProviderError\('session_restore_failed'\)/)
   assert.match(block, /applyProviderSession\(null, 'SIGNED_OUT'\)/)
+  assert.ok(block.indexOf('noteSession(null)') >= 0)
+  assert.ok(block.indexOf('applyProviderSession(') < block.indexOf('.signOut()'))
+  assert.doesNotMatch(block, /\.finally\(/)
+  assert.match(app, /event !== 'SIGNED_OUT' && !authIsolationBlockedRef.current/)
   assert.doesNotMatch(block, /removeItem|clear\(|deleteLearner|resetProgress|localStorage/)
   const adapter = readFileSync(new URL('./emailPassword.js', import.meta.url), 'utf8')
   assert.match(adapter, /registerSessionRefresher\(async \(\) => \{\s*const result = await client\.auth\.refreshSession\(\)/)
@@ -359,6 +363,26 @@ await scenario('all four routes share one renewal and never refresh on 429 or 50
   }
   assert.equal(renewals, 1)
 })
+
+for (const next of [null, account('b', 'second')]) {
+  await scenario('late initial SDK read cannot restore A after ' + (next ? 'switch' : 'logout'), async () => {
+    const { createEmailPasswordAuth } = await import('./emailPassword.js')
+    let release, event
+    const auth = createEmailPasswordAuth({ auth: {
+      signUp() {}, signInWithPassword() {},
+      getSession: () => new Promise(resolve => { release = resolve }),
+      onAuthStateChange(listener) { event = listener },
+    } }, { origin: 'https://app.example.test' })
+    auth.onAuthStateChange(() => {})
+    const pending = auth.getSession()
+    event(next ? 'SIGNED_IN' : 'SIGNED_OUT', next)
+    release({ data: { session: account('a', 'original') }, error: null })
+    assert.equal(await pending, null)
+    const { calls, fetchImpl } = api(() => 200)
+    await authorizedFetch('/api/chat', {}, { env: ON, fetchImpl })
+    assert.equal(calls[0].token, next?.access_token ?? null)
+  })
+}
 
 // Compile the real API adapter and token module together. Only a synthetic
 // request is allowed, including for the build with the opt-in flag set.

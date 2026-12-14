@@ -5,7 +5,7 @@ Fuente canónica en main. Prioridad inmediata de [seguridad y privacidad](SECURI
 | Fase | Estado de partida y avance | Evidencia que falta para cerrarla |
 |---|---|---|
 | 0 · Continuidad | Base consolidada en GitHub, entorno Cloud disponible y cola histórica reconciliada en la PR | Revisión humana, integración y repetir el ciclo desde el entorno publicado |
-| 1 · Seguridad | En revisión. Aislamiento de respuestas, JWKS y controles de sesión, privacidad HTTP, compilación y límites del proveedor | Firma real, revocación compartida, autorización, RLS, abuso distribuido, pruebas de navegador y revisión de G5/G6 |
+| 1 · Seguridad | En revisión. Aislamiento de respuestas, JWKS y controles de sesión, privacidad HTTP, compilación y límites del proveedor | Firma real, revocación compartida, autorización, RLS, G5 en almacén de red y G6 en navegador con cuentas de prueba autorizadas |
 | 2 · Privacidad | En curso. Informes anteriores identificados, prevención en índice, inventario SQL reducido | Remediación autorizada, exportación y supresión efectivas, retención, restauración, privacidad de proveedores y revisión chilena |
 | 3 · Pedagogía | Motor local y progreso por cuenta existentes | Probar separación por idioma, curso y nivel, errores recurrentes, repetición y transferencia con evidencia independiente. No inferir dominio por asistencia |
 | 4 · IA | Adaptadores disponibles. Transporte real bloqueado sin autorización y presupuesto compartido | Evaluación con dobles de inyección, límites, calidad, latencia y reparto de cuotas entre instancias antes de optar a una prueba aprobada |

@@ -5,7 +5,7 @@ import { captureLearnerAccess, revokeLocalLease } from '../auth/localLease.js'
 import { learnerStorage as localStorage } from '../auth/localLease.js'
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { getBrowserAuthService } from '../auth/provider.js'
-import { onSignInRequired } from '../auth/sessionToken.js'
+import { noteSession, onSignInRequired } from '../auth/sessionToken.js'
 import { authCallbackError } from '../auth/callbackError.js'
 import { CLOUD_PREFERENCES_RELEASED, connectPreferenceSync, schedulePreferenceSync } from '../cloud/runtime.js'
 import { createPreferenceImport, recoverCurrentPreferenceImport } from '../cloud/preferenceImport.js'
@@ -396,7 +396,7 @@ export function AppProvider({ children }) {
       const registration = service.onAuthStateChange((event, session) => {
         if (!alive) return
         authEvents += 1
-        if (!authIsolationBlockedRef.current) setAuthProviderError('')
+        if (event !== 'SIGNED_OUT' && !authIsolationBlockedRef.current) setAuthProviderError('')
         applyProviderSession(session, event)
       })
       subscription = registration?.data?.subscription || registration?.subscription || null
@@ -1282,8 +1282,12 @@ export function AppProvider({ children }) {
   // "sign in again" message, by the same path as logout. Local progress is not
   // touched: it stays on this device under the account for the next sign-in.
   useEffect(() => onSignInRequired(() => {
+    // Discard the rejected identity immediately. A late sign-out promise must
+    // never reset another account that signed in while the SDK was waiting.
+    noteSession(null)
+    applyProviderSession(null, 'SIGNED_OUT')
     setAuthProviderError('session_restore_failed')
-    getAuthService().signOut().catch(() => {}).finally(() => applyProviderSession(null, 'SIGNED_OUT'))
+    getAuthService().signOut().catch(() => {})
   }), [getAuthService, applyProviderSession])
 
   const completeOnboarding = useCallback((profileData) => {
