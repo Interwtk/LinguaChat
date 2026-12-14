@@ -1,0 +1,108 @@
+"""Linux QA uses disposable real Redis clients and a private Unix socket only."""
+from concurrent.futures import ThreadPoolExecutor
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+from threading import Barrier
+import time
+from uuid import uuid4
+
+import pytest
+import redis
+from starlette.datastructures import State
+
+from ai.admission import Admission
+from app.auth.account_limits import RequestLimits
+from app.services.quota_store import SharedQuotaStore
+from tests.test_token_verify import _bearer, _clean, _status, client, required
+
+# docker-library/repo-info, repos/redis/remote/7.4-alpine.md
+IMAGE = "redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"
+
+
+@pytest.fixture(scope="module")
+def redis_socket():
+    ci = os.environ.get("GITHUB_ACTIONS") == "true"
+    if not ci and os.environ.get("LC_QA_REDIS") != "1":
+        pytest.skip("explicitly enable the isolated Unix socket fixture on Linux")
+    with tempfile.TemporaryDirectory(prefix="lc-redis-", dir="/tmp") as folder:
+        sock = str(Path(folder) / "qa.sock")
+        args = ["redis-server", "--port", "0", "--bind", "127.0.0.1", "--unixsocket", sock,
+                "--unixsocketperm", "700", "--save", "", "--appendonly", "no", "--dir", folder]
+        process = None
+        container = None
+        try:
+            if shutil.which("redis-server"):
+                process = subprocess.Popen(args, cwd=folder, stdout=subprocess.DEVNULL)
+            else:
+                name = "lc-qa-" + uuid4().hex
+                subprocess.run(["docker", "run", "--rm", "-d", "--name", name, "--network=none",
+                                "--security-opt=no-new-privileges", "--cap-drop=ALL", "--read-only",
+                                "--user", f"{os.getuid()}:{os.getgid()}", "--volume", f"{folder}:{folder}",
+                                "--workdir", folder, "--entrypoint", "redis-server", IMAGE, *args[1:]],
+                               timeout=120, check=True, stdout=subprocess.DEVNULL)
+                container = name
+            for _ in range(100):
+                if Path(sock).is_socket():
+                    break
+                time.sleep(0.05)
+            with connection(sock) as probe:
+                assert probe.ping()
+                assert probe.config_get("port") == {"port": "0"}
+            yield sock
+        finally:
+            if container:
+                subprocess.run(["docker", "stop", "--time", "3", container], check=True, timeout=15)
+            if process:
+                process.terminate()
+                process.wait(timeout=10)
+
+
+def connection(sock):
+    return redis.Redis(unix_socket_path=sock, socket_timeout=2, socket_connect_timeout=2)
+
+
+def test_real_store_process_isolation_and_expiry(redis_socket):
+    with connection(redis_socket) as first, connection(redis_socket) as second:
+        one, two = SharedQuotaStore(first), SharedQuotaStore(second)
+        with one.transaction("short", ttl=2) as (_, data):
+            data["short"] = {"value": 1}
+        with two.transaction("short", ttl=180) as (_, data):
+            assert data["short"]["value"] == 1
+        # A read must not extend the validity of a reservation or session.
+        assert 0 < second.pttl("{lc-quota}:short") <= 2000
+        time.sleep(2.1)
+        assert second.get("{lc-quota}:short") is None
+
+
+@pytest.mark.parametrize("kind", ["requests", "ai"])
+def test_real_store_reserves_one_last_slot_across_independent_clients(redis_socket, kind):
+    barrier = Barrier(6)
+
+    def race(index):
+        with connection(redis_socket) as instance:
+            store = SharedQuotaStore(instance)
+            barrier.wait(timeout=10)
+            if kind == "requests":
+                with RequestLimits(store, per_minute=1).reserve("shared-a") as delay:
+                    return delay == 0
+            policy = Admission(store, {("test", "chat"): 1}, daily_budget=1, account_budget=1)
+            with policy("shared-a", "chat", "test", 100, 300) as allowed:
+                return allowed
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        assert sum(pool.map(race, range(6))) == 1
+
+
+def test_authority_outage_must_not_prompt_a_new_login(required, monkeypatch):
+    def unavailable(*_):
+        raise TimeoutError("private-fixture")
+
+    monkeypatch.setenv("LINGUACHAT_AUTH_REQUIRE_LIVE_SESSION", "true")
+    monkeypatch.setattr(client.app, "state", State({"session_is_active": unavailable}))
+    response = _status(_bearer())
+    assert response.status_code == 503
+    assert "www-authenticate" not in response.headers
+    assert "private-fixture" not in response.text
