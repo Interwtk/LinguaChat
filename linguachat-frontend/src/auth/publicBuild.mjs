@@ -35,24 +35,40 @@ export function validatePublicInputs(env, dev = false) {
   }
 }
 
-export function inspectAsset(name, text) {
+function serverMarkers() {
+  const values = new Set()
+  for (const [key, value] of Object.entries(process.env)) {
+    if (key.startsWith('VITE_') || !value || value.length < 12 ||
+      !/(?:SECRET|PASSWORD|PRIVATE_KEY|API_KEY|SIGNING_KEY|ROLE_KEY|DATABASE_URL|ACCESS_TOKEN)(?:_|$)/i.test(key)) continue
+    values.add(value)
+    values.add(encodeURIComponent(value))
+    values.add(Buffer.from(value).toString('base64'))
+    values.add(Buffer.from(value).toString('base64url'))
+  }
+  return [...values]
+}
+
+export function inspectAsset(name, text, privateValues = []) {
+  if (/(^|[\\/])\.(?:env|git|npmrc)(?:[.\\/]|$)|\.(?:pem|p12|pfx|key|map)(?:\.(?:gz|br))?$/i.test(name)) refuse()
+  if (privateValues.some(value => value && text.includes(value))) refuse()
   if (/\.map$/i.test(name) || unsafe.test(text) || /sourceMappingURL=data:/i.test(text)) refuse()
   for (const [token] of text.matchAll(/\beyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]+/g)) {
     if (!publicProjectKey(token)) refuse()
   }
 }
 
-function checkOutput(root) {
+function checkOutput(root, markers) {
   for (const entry of readdirSync(root, { withFileTypes: true })) {
     const path = join(root, entry.name)
     if (entry.isSymbolicLink()) refuse()
-    if (entry.isDirectory()) checkOutput(path)
-    else if (entry.isFile()) inspectAsset(entry.name, readFileSync(path, 'utf8'))
+    if (entry.isDirectory()) checkOutput(path, markers)
+    else if (entry.isFile()) inspectAsset(path, readFileSync(path, 'utf8'), markers)
   }
 }
 
 export function publicBuildGuard() {
   let output, connections
+  const markers = serverMarkers()
   return {
     name: 'linguachat-public-boundary',
     enforce: 'post',
@@ -73,11 +89,11 @@ export function publicBuildGuard() {
     },
     generateBundle(_, bundle) {
       for (const [name, file] of Object.entries(bundle)) {
-        inspectAsset(name, file.type === 'chunk' ? file.code : Buffer.from(file.source).toString())
+        inspectAsset(name, file.type === 'chunk' ? file.code : Buffer.from(file.source).toString(), markers)
       }
     },
     writeBundle(options) {
-      checkOutput(options.dir || output)
+      checkOutput(options.dir || output, markers)
       console.log('Public build guard passed for emitted files and copied assets.')
     },
   }

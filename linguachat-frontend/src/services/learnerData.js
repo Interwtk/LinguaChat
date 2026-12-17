@@ -32,6 +32,8 @@ export function exportLearnerData(access, { now = Date.now(), accountId = null }
   const data = {}
   try {
     for (const key of [...access.keys()].sort()) {
+      // The pass confers access. Erase it on reset, never package it for sharing.
+      if (key === 'lc2-premium-pass') continue
       const raw = access.getItem(key)
       if (raw == null) return null
       data[key] = parse(raw)

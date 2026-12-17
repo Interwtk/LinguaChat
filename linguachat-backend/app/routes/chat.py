@@ -1,4 +1,5 @@
 import hashlib
+import os
 import re
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -92,6 +93,13 @@ SHARED_SESSION = "local-session"
 # A conversation id is the only key to its memory, so it must be unguessable:
 # the app sends "session-<uuid>". Anything shorter is served, never remembered.
 MIN_MEMORY_ID_LENGTH = 24
+
+
+def _stateless(request: Request, subject: str | None) -> bool:
+    """Only local development supports conversation IDs without verified identity."""
+    return subject is None and (
+        getattr(request.app.state, "stateless_public", False) or os.getenv("VERCEL") == "1"
+    )
 
 
 def _memory_id(session_id: str, subject: str | None) -> str:
@@ -338,7 +346,7 @@ def _history_is_safe(item) -> bool:
 def chat(req: ChatRequest, response: Response, request: Request, subject: str | None = Depends(admitted_subject)):
     session_id = req.session_id.strip()
     # "" is never written, so a shared id reads and keeps nothing
-    memory_id = _memory_id(session_id, subject)
+    memory_id = "" if _stateless(request, subject) else _memory_id(session_id, subject)
     message = req.message.strip()
 
     try:
@@ -477,13 +485,15 @@ class ForgetRequest(BaseModel):
 
 
 @router.post("/chat/forget")
-def forget(req: ForgetRequest, subject: str | None = Depends(admitted_subject)):
+def forget(req: ForgetRequest, request: Request, subject: str | None = Depends(admitted_subject)):
     """Erase what the server remembers of these conversations, now.
 
     Holding a conversation id is what lets a client continue it, so the same id
     is enough to end it (with verified sign-in, the same id and the same account).
     Answers only how many were held: no content, ever.
     """
+    if _stateless(request, subject):
+        return {"forgotten": 0}
     ids = [sid.strip() for sid in req.session_ids if isinstance(sid, str) and 0 < len(sid.strip()) <= 128]
     if subject is not None:
         ids = [_memory_id(sid, subject) for sid in ids]

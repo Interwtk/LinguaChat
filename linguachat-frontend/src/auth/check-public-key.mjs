@@ -55,4 +55,20 @@ check('reject copied configuration files and server-only values regardless of pr
     assert.throws(() => inspectAsset(path, 'prefix' + marker, [marker]), e => e.message.includes('Unsafe') && !e.message.includes(marker))
   }
 })
+check('bundle scan catches encoded markers without including their values in errors', () => {
+  const marker = 'synthetic-credential/?%:for-ci'
+  const envKey = 'LC_TEST_ONLY_SIGNING_KEY'
+  const before = process.env[envKey]
+  try {
+    process.env[envKey] = marker
+    const guard = publicBuildGuard()
+    for (const code of [marker, encodeURIComponent(marker), Buffer.from(marker).toString('base64url')]) {
+      assert.throws(() => guard.generateBundle({}, { 'app.js': { type: 'chunk', code } }),
+        e => e.message.includes('Unsafe') && !e.message.includes(code))
+    }
+  } finally {
+    if (before === undefined) delete process.env[envKey]
+    else process.env[envKey] = before
+  }
+})
 console.log(`check-public-key: ${passed} passed, 0 failed`)

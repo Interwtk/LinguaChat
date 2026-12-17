@@ -18,6 +18,7 @@ from app.routes.learning import router as learning_router
 from app.routes.premium import router as premium_router
 
 app = FastAPI(title='LinguaChat Preview API', docs_url=None, redoc_url=None)
+app.state.stateless_public = True
 protect_api(app)
 app.include_router(chat_router, prefix='/api')
 app.include_router(learning_router, prefix='/api')
