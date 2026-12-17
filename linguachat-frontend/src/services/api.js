@@ -80,6 +80,33 @@ export async function listScenarios({ target, aux }, { timeoutMs = 5000 } = {}) 
   } catch { return [] }
 }
 
+// Build narrow network DTOs even when a caller hands us a full settings
+// object. No user, account, token, or arbitrary nested preference fields.
+const privateHint = /@|https?:|\d{7}|bearer\s|sk-|password|_token|api_key|sb_secret_|eyJ[\w-]+\./i
+const shortLabel = value => typeof value === 'string' && value.length <= 80 && !privateHint.test(value)
+const labels = (source, keys) => Object.fromEntries(keys.filter(k => shortLabel(source?.[k])).map(k => [k, source[k]]))
+function languageHint(value) {
+  if (!value) return null
+  if (typeof value === 'string') return shortLabel(value) ? value : null
+  return labels(value, ['base', 'code', 'name'])
+}
+function memoryHints(list) {
+  return list.slice(0, 8).filter(item => typeof item?.rule === 'string' && /^[a-z][a-z0-9_]{0,47}$/.test(item.rule))
+    .map(item => ({
+      ...labels(item, ['rule', 'status', 'preferred_strategy']), due: item.due === true,
+      ...(Array.isArray(item.bases) ? { bases: item.bases.filter(w => typeof w === 'string' && /^[a-z]{1,32}$/.test(w)).slice(0, 12) } : {}),
+    }))
+}
+function recentTurns(history) {
+  if (!Array.isArray(history)) return []
+  return history.slice(-8).flatMap(item => {
+    const text = item?.text || item?.content
+    if (!['user', 'assistant', 'lingua'].includes(item?.role) || typeof text !== 'string') return []
+    return [{ role: item.role, text: text.slice(0, 4000),
+      ...(typeof item.correction === 'string' ? { correction: item.correction.slice(0, 4000) } : {}) }]
+  })
+}
+
 function chatHints(like, rawTopic) {
   const rememberedLike = typeof like === 'string' ? like.trim() : ''
   const topicContext = /^[a-z][a-z0-9_]{0,31}$/.test(rawTopic?.topic || '') && typeof rawTopic.topic === 'string'
@@ -136,7 +163,9 @@ export async function sendChatMessage({
      * request, for a prompt that can only use one — so they are stripped here and
      * replaced by the single chosen topic below.
      */
-    const { interests: _droppedInterests, ...teachingPreferences } = tutorPreferences || {}
+    const { interests: _droppedInterests, ...settings } = tutorPreferences || {}
+    const teachingPreferences = labels(settings, ['tone', 'correction_style', 'pace', 'explanation_depth', 'goal', 'learner_style'])
+    const practice = labels(preferences, ['goal', 'style', 'tutor_personality', 'practice_intent', 'detected_level', 'correction_style'])
     const target = String(targetLanguage?.base || targetLanguage?.code || targetLanguage || 'en').split('-')[0].toLowerCase()
     const optionalContext = chatHints(rememberedLike, topicContext)
     const res = await authorizedFetch(`${API_URL}/chat`, {
@@ -148,20 +177,18 @@ export async function sendChatMessage({
         // the actual diagnostic and the guided course separate from it.
         level: level === 'Pre-A1' ? 'A1' : level,
         mode,
-        history: Array.isArray(history) ? history.slice(-8).map(({ role, text, content, correction }) => ({
-          role, text: text || content, correction,
-        })) : [],
+        history: recentTurns(history),
         session_id: sessionId,
-        preferences,
-        native_language: nativeLanguage,
-        interface_language: interfaceLanguage,
-        target_language: targetLanguage,
+        preferences: practice,
+        native_language: languageHint(nativeLanguage),
+        interface_language: languageHint(interfaceLanguage),
+        target_language: languageHint(targetLanguage),
         mission_context: missionContext,
         tutor_preferences: tutorPreferences ? teachingPreferences : null,
         active_companion: activeCompanion,
-        ...(target === 'en' && Array.isArray(learningMemory) && learningMemory.length ? { learning_memory: learningMemory } : {}),
+        ...(target === 'en' && Array.isArray(learningMemory) && learningMemory.length ? { learning_memory: memoryHints(learningMemory) } : {}),
         ...(assistance && assistance !== 'none' ? { assistance } : {}),
-        ...(scenario ? { scenario } : {}),
+        ...(scenario ? { scenario: { id: scenario.id, step: scenario.step, attempt: scenario.attempt } } : {}),
         ...(Object.keys(optionalContext).length ? { optional_context: optionalContext } : {}),
       }),
       signal: AbortSignal.timeout(8000),

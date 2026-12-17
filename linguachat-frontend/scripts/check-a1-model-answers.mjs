@@ -74,7 +74,10 @@ check('the wellbeing step accepts its own answer and its variants', () => {
   }
 })
 check('a question is still required unless all role-play cues support answering', () => {
-  const step = episodes.get('see_you_on_friday').steps[2]
+  const changed = [...episodes.values()].flatMap(ep => ep.steps.map((step, i) =>
+    ({ step, key: ep.id + ':' + i }))).filter(({ step }) => step.evalKind !== writtenIntent(step))
+  assert.deepEqual(changed.map(entry => entry.key), ['see_you_on_friday:2'])
+  const { step } = changed[0]
   assert.equal(writtenIntent(step), 'answer_wellbeing')
   assert.equal(evaluateFree('ask_wellbeing', 'I am good, thanks.').completedObjective, false)
   for (const change of [{ itemIds: [] }, { format: 'recall' }, { promptEn: 'Hi!' }, { suggestionEn: 'How are you?' }]) {

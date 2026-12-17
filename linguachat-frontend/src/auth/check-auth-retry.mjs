@@ -450,6 +450,22 @@ for (const enabled of [false, true]) {
         assert.ok(!JSON.stringify(sent).includes('hidden'))
       }
       sent = null
+      await adapter.sendChatMessage({
+        message: 'Hello', level: 'Pre-A1',
+        targetLanguage: { base: 'en', profile: 'hidden' }, nativeLanguage: { code: 'es', account: 'hidden' },
+        preferences: { goal: 'Travel', style: { profile: 'hidden' }, email: 'hidden', topics: ['hidden'] },
+        tutorPreferences: { tone: 'friendly', goal: 'hidden@example.test', user: 'hidden', interests: ['hidden'] },
+        history: [{ role: 'system', text: 'hidden' }, { role: 'user', text: 'Hello', correction: { private: 'hidden' } }],
+        learningMemory: [{ rule: 'article', due: true, raw: 'hidden', bases: ['go', { id: 'hidden' }] }],
+        scenario: { id: 'example', step: 0, attempt: 1, role: 'hidden' },
+      })
+      assert.equal(sent.level, 'A1')
+      assert.deepEqual(sent.preferences, { goal: 'Travel' })
+      assert.deepEqual(sent.tutor_preferences, { tone: 'friendly' })
+      assert.deepEqual(sent.learning_memory, [{ rule: 'article', due: true, bases: ['go'] }])
+      assert.deepEqual(sent.history, [{ role: 'user', text: 'Hello' }])
+      assert.ok(!JSON.stringify(sent).includes('hidden'))
+      sent = null
       await adapter.sendChatMessage({ message: 'Hi', rememberedLike: 'music', topicContext: { topic: 'gaming', topic_facet: 'game worlds' } })
       assert.deepEqual(sent.optional_context, { remembered_like: 'music', topic: 'gaming', topic_facet: 'game worlds' })
     } finally {
