@@ -245,10 +245,24 @@ export function chatDifficulties(model, atMs = Date.now()) {
   return out
 }
 
+// Only the bases used to avoid repeat prompts in ai/local_engine.py.
+const RETRIEVAL_BASES = {
+  past_irregular: ['write', 'swim', 'eat', 'buy', 'drink', 'take', 'go', 'speak'],
+  past_marker: ['work', 'walk', 'watch'],
+  third_person: ['work', 'live', 'play', 'like'],
+  article: ['orange', 'umbrella', 'hour', 'idea'],
+}
+
 /* What travels to the tutor: closed-set fields only (see chat.py _safe_learning_memory). */
 export function learningMemoryPayload(model, atMs = Date.now()) {
-  return chatDifficulties(model, atMs).slice(0, 8).map(d => ({
-    rule: d.rule, status: d.status, due: d.due, bases: d.bases,
+  // The local tutor offers one due prompt. Prefer the longest wait, then
+  // a recurring difficulty. Preserve other rules for contextual feedback.
+  return chatDifficulties(model, atMs).sort((a, b) =>
+    Number(b.due) - Number(a.due) || a.nextDueAt - b.nextDueAt ||
+    Number(b.status === 'recurring') - Number(a.status === 'recurring')
+  ).slice(0, 8).map(d => ({
+    rule: d.rule, status: d.status, due: d.due,
+    bases: d.due ? d.bases.filter(word => RETRIEVAL_BASES[d.rule].includes(word)) : [],
     ...(d.preferredStrategy ? { preferred_strategy: d.preferredStrategy } : {}),
   }))
 }

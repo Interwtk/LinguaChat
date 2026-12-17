@@ -412,7 +412,7 @@ for (const enabled of [false, true]) {
       plugins: [{
         name: 'auth-fixture',
         load(id) {
-          if (id === entry) return "export { premiumStatus } from '../services/api.js'; export { noteSession, registerSessionRefresher } from './sessionToken.js'"
+          if (id === entry) return "export { premiumStatus, sendChatMessage } from '../services/api.js'; export { noteSession, registerSessionRefresher } from './sessionToken.js'"
         },
       }],
       build: { write: false, lib: { entry, formats: ['es'] } },
@@ -430,6 +430,25 @@ for (const enabled of [false, true]) {
       adapter.registerSessionRefresher(async () => account('a', 'second'))
       await adapter.premiumStatus()
       assert.deepEqual(seen, enabled ? ['Bearer first', 'Bearer second'] : [null])
+      adapter.noteSession(account('a', 'third'))
+      let sent
+      globalThis.fetch = async (_, init) => {
+        sent = JSON.parse(init.body)
+        return { status: 200, ok: true, headers: new Headers(), json: async () => ({ reply: 'OK' }) }
+      }
+      for (const targetLanguage of ['es', { base: 'en' }]) {
+        sent = null
+        await adapter.sendChatMessage({
+          message: 'Hi', targetLanguage, learningMemory: [{ rule: 'article' }],
+          rememberedLike: 'test@example.test', topicContext: { topic: 'music', private: 'hidden' },
+          history: Array.from({ length: 12 }, (_, i) => ({ role: 'user', text: String(i), profile: 'hidden' })),
+        })
+        assert.equal(sent.history.length, 8)
+        assert.equal(sent.history[0].text, '4')
+        assert.equal(Boolean(sent.learning_memory), targetLanguage !== 'es')
+        assert.deepEqual(sent.optional_context, { topic: 'music' })
+        assert.ok(!JSON.stringify(sent).includes('hidden'))
+      }
     } finally {
       globalThis.fetch = originalFetch
     }

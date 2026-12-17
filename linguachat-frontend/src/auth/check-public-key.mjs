@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict'
 import { readPublicAuthConfig } from './client.js'
-import { validatePublicInputs, inspectAsset } from './publicBuild.mjs'
+import { validatePublicInputs, inspectAsset, publicBuildGuard } from './publicBuild.mjs'
 
 let passed = 0
 const check = (name, run) => { run(); passed++; console.log('  ok  ' + name) }
@@ -28,6 +28,14 @@ check('only declared public inputs and public project keys can enter a build', (
     { VITE_SUPABASE_ANON_KEY: 'unknown-format' }, { VITE_SUPABASE_URL: 'https://example.invalid' },
     { VITE_PRIVACY_CONTACT_EMAIL: 'sb_secret_fixture' },
   ]) assert.throws(() => validatePublicInputs(input), /Unsafe browser/)
+})
+check('build policy only adds the validated project origin', () => {
+  const guard = publicBuildGuard()
+  const origin = 'https://' + 'z'.repeat(20) + '.supabase.co'
+  for (const url of ['', origin + '/']) {
+    guard.configResolved({ env: { VITE_SUPABASE_URL: url }, command: 'build', build: {} })
+    assert.equal(guard.transformIndexHtml()[0].attrs.content, "connect-src 'self'" + (url ? ' ' + origin : ''))
+  }
 })
 check('reject secret canaries without printing values or permitting public maps', () => {
   const sample = 'sk-' + 'z'.repeat(28)

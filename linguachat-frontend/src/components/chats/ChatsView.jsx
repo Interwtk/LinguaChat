@@ -215,7 +215,7 @@ export function ChatsView({ compact = false, activeId = null, onOpenThread }) {
       {/* Search: one field, over the rows, exactly where the frame puts it. */}
       <div className={compact ? 'px-3 pt-3 pb-2' : 'px-4 pb-3'}>
         <label className="flex items-center gap-2 rounded-2xl px-3"
-          style={{ background: 'var(--surface-sunk)', border: '1px solid var(--border)', minHeight: 42 }}>
+          style={{ background: 'var(--surface-sunk)', border: '1px solid var(--border)', minHeight: 44 }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7" /><line x1="16.5" y1="16.5" x2="21" y2="21" />
           </svg>

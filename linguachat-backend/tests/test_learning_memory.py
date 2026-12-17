@@ -137,3 +137,11 @@ def test_every_remembered_rule_can_be_retrieved(rule, expected_by_base):
 
 def test_the_retrieval_lead_exists_in_all_eight_languages():
     assert set(MESSAGES["retrieval_lead"]) == {"en", "es", "pt", "fr", "it", "de", "ja", "ar"}
+
+
+def test_nested_metadata_cannot_break_chat_or_smuggle_words():
+    raw = [{"rule": {}}, {"rule": []},
+           {"rule": "article", "bases": ["private", "go", "hour", "hour", {}],
+            "status": [], "preferred_strategy": {}}]
+    assert _safe_learning_memory(raw) == [{"rule": "article", "bases": ["hour"], "due": False}]
+    assert chat("Hello", memory=raw) is not None

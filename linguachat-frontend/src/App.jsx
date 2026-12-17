@@ -3,7 +3,6 @@ import { useEffect, useState, useCallback } from 'react'
 import { AppProvider, useApp } from './context/AppContext'
 import { useIsDesktop } from './services/viewport'
 import { TodayView } from './components/today/TodayView'
-import { ChatsView } from './components/chats/ChatsView'
 import { ContextPanel, contextPanelFor } from './components/layout/ContextPanel'
 import { NotesSheet } from './components/layout/NotesSheet'
 import { ThemeToggle } from './components/ui/ThemeToggle'
@@ -22,6 +21,7 @@ import { StreakFlame } from './components/ui/StreakFlame'
  * practice surface — which pulls in the episode engine, the session runner and the
  * evaluators.
  */
+const ChatsView = lazyScreen(() => import('./components/chats/ChatsView'), m => m.ChatsView)
 const AuthFlowScreen = lazyScreen(() => import('./components/auth/AuthFlow'), m => m.AuthFlow)
 const SetupFlowScreen = lazyScreen(() => import('./components/setup/SetupFlow'), m => m.SetupFlow)
 const ConversationRoomScreen = lazyScreen(() => import('./components/layout/ConversationRoom'), m => m.ConversationRoom)
@@ -289,7 +289,7 @@ function AppShell() {
   const screens = (
     <>
       {view === 'today'          && <TodayView />}
-      {view === 'chats'          && <ChatsView />}
+      {view === 'chats'          && <ChatsView {...screenLabels} />}
       {view === 'practice'       && <ConversationRoomScreen {...screenLabels} focusMode={focusMode} onToggleFocusMode={toggleFocusMode} />}
       {view === 'call'           && <CallScreen {...screenLabels} mode="voice" onClose={() => navigateTo('practice')} />}
       {view === 'video'          && <CallScreen {...screenLabels} mode="video" onClose={() => navigateTo('practice')} />}
@@ -329,7 +329,7 @@ function AppShell() {
                     {t('backToToday')}
                   </button>
                 </div>
-                <ChatsView compact activeId="lingua" onOpenThread={() => navigateTo('practice')} />
+                <ChatsView compact activeId="lingua" {...screenLabels} onOpenThread={() => navigateTo('practice')} />
               </div>
             ) : (
               <DesktopSidebar />

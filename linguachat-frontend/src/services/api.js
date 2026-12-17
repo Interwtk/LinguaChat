@@ -125,9 +125,12 @@ export async function sendChatMessage({
      * replaced by the single chosen topic below.
      */
     const { interests: _droppedInterests, ...teachingPreferences } = tutorPreferences || {}
+    const target = String(targetLanguage?.base || targetLanguage?.code || targetLanguage || 'en').split('-')[0].toLowerCase()
+    const hint = typeof rememberedLike === 'string' ? rememberedLike.trim() : ''
     const optionalContext = {
-      ...(rememberedLike ? { remembered_like: rememberedLike } : {}),
-      ...(topicContext || {}),
+      ...(hint && hint.length <= 40 && !/@|https?:|\d{7}|bearer\s|sk-/i.test(hint) ? { remembered_like: hint } : {}),
+      ...(typeof topicContext?.topic === 'string' ? { topic: topicContext.topic } : {}),
+      ...(typeof topicContext?.topic_facet === 'string' ? { topic_facet: topicContext.topic_facet } : {}),
     }
     const res = await authorizedFetch(`${API_URL}/chat`, {
       method: 'POST',
@@ -136,7 +139,9 @@ export async function sendChatMessage({
         message,
         level,
         mode,
-        history,
+        history: Array.isArray(history) ? history.slice(-8).map(({ role, text, content, correction }) => ({
+          role, text: text || content, correction,
+        })) : [],
         session_id: sessionId,
         preferences,
         native_language: nativeLanguage,
@@ -145,7 +150,7 @@ export async function sendChatMessage({
         mission_context: missionContext,
         tutor_preferences: tutorPreferences ? teachingPreferences : null,
         active_companion: activeCompanion,
-        ...(Array.isArray(learningMemory) && learningMemory.length ? { learning_memory: learningMemory } : {}),
+        ...(target === 'en' && Array.isArray(learningMemory) && learningMemory.length ? { learning_memory: learningMemory } : {}),
         ...(assistance && assistance !== 'none' ? { assistance } : {}),
         ...(scenario ? { scenario } : {}),
         ...(Object.keys(optionalContext).length ? { optional_context: optionalContext } : {}),

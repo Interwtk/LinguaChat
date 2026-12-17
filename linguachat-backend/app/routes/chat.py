@@ -9,6 +9,7 @@ from ai.chat_evaluation import safe_assistance
 from ai.engine import generate_response
 from ai import es_tutor, guided_tutor
 from ai.guided_scope import activity_reply, guided_mode, in_scope, neutral_reply
+from ai.local_engine import RETRIEVAL_ITEMS
 from ai.remote_budget import remote_scope
 from ai.scenarios import scenario_list
 from ai.safety import ALLOW, assess, assess_turn, log_verdict, safety_reply, screen_reply
@@ -224,7 +225,7 @@ def _safe_topic_facet(value) -> str | None:
 MEMORY_RULES = {"past_irregular", "past_marker", "third_person", "article"}
 MEMORY_STATUSES = {"observed", "recurring", "improving", "holding"}
 MEMORY_STRATEGIES = {"brief_explanation", "contrast_example", "guided_retrieval"}
-_MEMORY_WORD = re.compile(r"^[a-z]{1,20}$")
+_MEMORY_BASES = {rule: {base for base, _ in items} for rule, items in RETRIEVAL_ITEMS.items()}
 
 
 def _safe_learning_memory(value) -> list[dict]:
@@ -233,15 +234,21 @@ def _safe_learning_memory(value) -> list[dict]:
         return []
     safe, seen = [], set()
     for item in value[:8]:
-        if not isinstance(item, dict) or item.get("rule") not in MEMORY_RULES or item["rule"] in seen:
+        if not isinstance(item, dict) or not isinstance(item.get("rule"), str):
+            continue
+        if item["rule"] not in MEMORY_RULES or item["rule"] in seen:
             continue
         seen.add(item["rule"])
         entry = {"rule": item["rule"], "due": item.get("due") is True}
-        if item.get("status") in MEMORY_STATUSES:
+        if isinstance(item.get("status"), str) and item["status"] in MEMORY_STATUSES:
             entry["status"] = item["status"]
-        if item.get("preferred_strategy") in MEMORY_STRATEGIES:
+        if isinstance(item.get("preferred_strategy"), str) and item["preferred_strategy"] in MEMORY_STRATEGIES:
             entry["preferred_strategy"] = item["preferred_strategy"]
-        bases = [b for b in (item.get("bases") or []) if isinstance(b, str) and _MEMORY_WORD.match(b)]             if isinstance(item.get("bases"), list) else []
+        choices = _MEMORY_BASES.get(item["rule"], set())
+        words = item.get("bases")
+        bases = list(dict.fromkeys(
+            word for word in words[:12] if isinstance(word, str) and word in choices
+        )) if isinstance(words, list) else []
         if bases:
             entry["bases"] = bases[:12]
         safe.append(entry)

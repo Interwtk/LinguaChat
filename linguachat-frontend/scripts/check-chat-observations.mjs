@@ -168,6 +168,27 @@ scenario('idempotent, bounded, mergeable across tabs, and forgettable for good',
   assert.equal(chatDifficulties(reloaded, T0 + DAY + 1).length, 1)
 })
 
+scenario('one prompt prioritizes overdue practice and recurrence without sending arbitrary words', () => {
+  const m = createLearnerModel()
+  const add = (rule, at, base) => m.chatEvidence.push({
+    rule, at, base, id: 'qa-' + m.chatEvidence.length, kind: 'error', provenance: 'free_chat',
+  })
+  m.chatEvidence = []
+  add('past_irregular', T0, 'go')
+  add('article', T0 - 10, 'private')
+  add('article', T0, 'hour')
+  add('third_person', T0 - DAY, 'live')
+  add('past_marker', T0 + DAY * 2, 'walk')
+  const before = JSON.stringify(m)
+  const memory = learningMemoryPayload(m, T0 + DAY * 2)
+  assert.deepEqual(memory.map(x => x.rule), ['third_person', 'article', 'past_irregular', 'past_marker'])
+  assert.deepEqual(memory[1].bases, ['hour'])
+  assert.equal(memory[1].status, 'recurring')
+  assert.deepEqual(memory[3].bases, [])
+  assert.equal(memory[3].due, false)
+  assert.equal(JSON.stringify(m), before)
+})
+
 scenario('the memory sent to the tutor is closed-set and sentence-free', () => {
   const m = createLearnerModel()
   turn(m, { at: T0, message: 'Yesterday I goed to my grandmother Maria in Lisbon.', analysis: RAW.goed })

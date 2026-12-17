@@ -22,7 +22,20 @@ export function NotesSheet({ onClose }) {
   useEffect(() => {
     const opener = document.activeElement
     closeRef.current?.focus()
-    const onKey = (event) => { if (event.key === 'Escape') onCloseRef.current() }
+    const onKey = (event) => {
+      if (event.key === 'Escape') onCloseRef.current()
+      if (event.key !== 'Tab') return
+      const dialog = closeRef.current?.closest('[role="dialog"]')
+      if (!dialog) return
+      const targets = [...dialog.querySelectorAll('button:not(:disabled), a[href], [tabindex="0"]')]
+        .filter(el => el.getClientRects().length)
+      if (!targets.length) return
+      const edge = event.shiftKey ? targets[0] : targets.at(-1)
+      if (document.activeElement === edge || !dialog.contains(document.activeElement)) {
+        event.preventDefault()
+        ;(event.shiftKey ? targets.at(-1) : targets[0]).focus()
+      }
+    }
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
@@ -55,7 +68,7 @@ export function NotesSheet({ onClose }) {
             </svg>
           </button>
         </div>
-        <div style={{ overflowY: 'auto', minHeight: 0, flex: 1 }}>
+        <div tabIndex={0} role="region" aria-label={t('tutorNotes')} style={{ overflowY: 'auto', minHeight: 0, flex: 1 }}>
           <TutorNotes />
         </div>
       </div>
