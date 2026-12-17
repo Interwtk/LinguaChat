@@ -45,7 +45,7 @@
     "check:cloud-automation": "node scripts/check-cloud-automation.mjs",
     "check:two-clean-cycles": "node scripts/check-two-clean-cycles.mjs",
     "check:merge-blocker-gate": "node scripts/check-merge-blocker-gate.mjs",
-    "check:github-integration": "node scripts/check-merge-blocker-gate.mjs",
+    "check:github-integration": "node scripts/check-merge-blocker-gate.mjs && node scripts/check-pr-artifacts.mjs",
     "check:continuous-automation": "node scripts/check-continuous-automation.mjs",
     "check:placement-honesty": "node scripts/check-placement-honesty.mjs",
     "check:pedagogical-journeys": "node scripts/check-pedagogical-journeys.mjs",

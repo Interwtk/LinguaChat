@@ -80,6 +80,18 @@ export async function listScenarios({ target, aux }, { timeoutMs = 5000 } = {}) 
   } catch { return [] }
 }
 
+function chatHints(like, rawTopic) {
+  const rememberedLike = typeof like === 'string' ? like.trim() : ''
+  const topicContext = /^[a-z][a-z0-9_]{0,31}$/.test(rawTopic?.topic || '') && typeof rawTopic.topic === 'string'
+    ? { topic: rawTopic.topic, ...(typeof rawTopic.topic_facet === 'string' && /^[a-z][a-z ]{0,39}$/.test(rawTopic.topic_facet)
+      ? { topic_facet: rawTopic.topic_facet } : {}) } : null
+  return {
+    ...(rememberedLike && rememberedLike.length <= 40 && !/@|https?:|\d{7}|bearer\s|sk-|password|_token|api_key/i.test(rememberedLike)
+      ? { remembered_like: rememberedLike } : {}),
+    ...(topicContext || {}),
+  }
+}
+
 export async function sendChatMessage({
   message,
   level,
@@ -126,12 +138,7 @@ export async function sendChatMessage({
      */
     const { interests: _droppedInterests, ...teachingPreferences } = tutorPreferences || {}
     const target = String(targetLanguage?.base || targetLanguage?.code || targetLanguage || 'en').split('-')[0].toLowerCase()
-    const hint = typeof rememberedLike === 'string' ? rememberedLike.trim() : ''
-    const optionalContext = {
-      ...(hint && hint.length <= 40 && !/@|https?:|\d{7}|bearer\s|sk-/i.test(hint) ? { remembered_like: hint } : {}),
-      ...(typeof topicContext?.topic === 'string' ? { topic: topicContext.topic } : {}),
-      ...(typeof topicContext?.topic_facet === 'string' ? { topic_facet: topicContext.topic_facet } : {}),
-    }
+    const optionalContext = chatHints(rememberedLike, topicContext)
     const res = await authorizedFetch(`${API_URL}/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

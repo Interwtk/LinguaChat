@@ -73,3 +73,12 @@ def test_default_cost_ceiling_is_zero_and_unknown_models_do_not_get_a_slot():
     with Admission(store, {}, daily_budget=10, account_budget=10)("a", *ARGS) as unknown:
         assert not unknown
     assert not store.data
+
+
+@pytest.mark.parametrize("options", [
+    {"daily_budget": float("inf")}, {"account_budget": True},
+    {"per_minute": 0}, {"concurrency": 65},
+])
+def test_invalid_numeric_limits_cannot_open_the_gate(options):
+    with pytest.raises(ValueError):
+        Admission(FakeStore(), PRICES, **options)

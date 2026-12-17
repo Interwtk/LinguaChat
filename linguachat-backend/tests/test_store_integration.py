@@ -61,8 +61,8 @@ def redis_socket():
                 process.wait(timeout=10)
 
 
-def connection(sock):
-    return redis.Redis(unix_socket_path=sock, socket_timeout=2, socket_connect_timeout=2)
+def connection(sock, db=0):
+    return redis.Redis(unix_socket_path=sock, db=db, socket_timeout=2, socket_connect_timeout=2)
 
 
 def test_real_store_process_isolation_and_expiry(redis_socket):
@@ -158,3 +158,29 @@ def test_crashed_worker_slot_is_reclaimed(redis_socket):
             assert delay == 0
         with policy.reserve(subject) as delay:
             assert delay > 1
+
+
+def test_ai_debit_survives_provider_timeout_and_lease_expiry(redis_socket):
+    from hashlib import sha256
+
+    args = ("chat", "test", 1000, 300)
+    with connection(redis_socket, db=2) as a, connection(redis_socket, db=2) as b:
+        options = dict(account_budget=2, daily_budget=3)
+        one, two = [Admission(SharedQuotaStore(c), {("test", "chat"): 1}, **options) for c in (a, b)]
+        key = "ai:v1:" + sha256(b"timeout").hexdigest()
+        with pytest.raises(TimeoutError):
+            with one("timeout", *args) as allowed:
+                assert allowed
+                with two("timeout", *args) as overlap:
+                    assert not overlap
+                with two("parallel", *args) as other:
+                    assert other
+                raise TimeoutError()
+        with SharedQuotaStore(a).transaction(key, ttl=172800) as (now, records):
+            assert records[key]["used"] == 1 and not records[key]["leases"]
+            records[key]["leases"]["crashed"] = now - 1
+        with two("timeout", *args) as last:
+            assert last
+        for account in ("timeout", "new"):
+            with one(account, *args) as exhausted:
+                assert not exhausted

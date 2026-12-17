@@ -33,9 +33,13 @@ def structured_response(*, kind, model, messages, schema, timeout):
     if not re.fullmatch(r"[a-zA-Z0-9._-]{1,64}", model):
         raise RemoteUnavailable()
     wire = json.dumps(messages, ensure_ascii=False, allow_nan=False)
-    size = len(wire.encode("utf-8"))
+    # Include the server schema in the serialized input budget before admission.
+    # This is a byte ceiling, separate from output tokens and the full price bound.
+    definition = json.dumps(schema.model_json_schema(), ensure_ascii=False, allow_nan=False)
+    size = len(wire.encode("utf-8")) + len(definition.encode("utf-8"))
     if size > MAX_INPUT_BYTES or re.search(
-        r"(?i)\b(?:bearer\s+\S+|sk-[\w-]{16,}|sb_secret_[\w-]+|eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+|[\w.+-]+@[\w.-]+\.[a-z]{2,})", wire
+        r"(?i)\b(?:bearer\s+\S+|sk-[\w-]{8,}|sb_secret_[\w-]+|gh[pousr]_[\w-]{12,}|github_pat_[\w-]+|"
+        r"(?:password|access_token|refresh_token|api_key)\s*[:=]|eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+|[\w.+-]+@[\w.-]+\.[a-z]{2,})", wire
     ):
         raise RemoteUnavailable()
     # The shared adapter must atomically enforce per-account rate, concurrency,

@@ -23,6 +23,10 @@ class Admission:
     """
     def __init__(self, store, prices, *, daily_budget=0, account_budget=0,
                  per_minute=6, concurrency=1):
+        if (any(type(n) is not int or n < 0 for n in (daily_budget, account_budget))
+                or type(per_minute) is not int or not 1 <= per_minute <= 1000
+                or type(concurrency) is not int or not 1 <= concurrency <= 64):
+            raise ValueError("invalid AI policy")
         self.store = store
         self.prices = dict(prices)
         self.daily = daily_budget

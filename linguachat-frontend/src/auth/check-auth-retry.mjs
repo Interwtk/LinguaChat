@@ -449,6 +449,9 @@ for (const enabled of [false, true]) {
         assert.deepEqual(sent.optional_context, { topic: 'music' })
         assert.ok(!JSON.stringify(sent).includes('hidden'))
       }
+      sent = null
+      await adapter.sendChatMessage({ message: 'Hi', rememberedLike: 'music', topicContext: { topic: 'gaming', topic_facet: 'game worlds' } })
+      assert.deepEqual(sent.optional_context, { remembered_like: 'music', topic: 'gaming', topic_facet: 'game worlds' })
     } finally {
       globalThis.fetch = originalFetch
     }

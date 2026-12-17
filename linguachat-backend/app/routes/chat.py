@@ -16,7 +16,7 @@ from ai.safety import ALLOW, assess, assess_turn, log_verdict, safety_reply, scr
 from ai.schemas import ChatMode, ChatResult, LanguageInfo, LanguageLevel, LearningAction, MissionContext
 from ai.tutor_i18n import say
 from app.auth.account_limits import admitted_subject
-from app.services.memory import conversation_memory
+from app.services.memory import EMAIL_PATTERN, LONG_NUMBER_PATTERN, SECRET_PATTERN, conversation_memory
 
 
 router = APIRouter()
@@ -267,8 +267,10 @@ def _safe_optional_context(value) -> dict:
     for key in ALLOWED_OPTIONAL_CONTEXT:
         raw = value.get(key)
         if isinstance(raw, str):
-            text = raw.strip()[:40]
-            if text:
+            text = raw.strip()
+            if text and len(text) <= 40 and not any(pattern.search(text) for pattern in (
+                EMAIL_PATTERN, SECRET_PATTERN, LONG_NUMBER_PATTERN
+            )):
                 safe[key] = text
     topic = _safe_topic(value.get("topic"))
     if topic:

@@ -80,7 +80,8 @@ def test_anonymous_missing_quota_exhaustion_and_private_content_never_spend(tran
         with remote_scope(account, lease), pytest.raises(RemoteUnavailable):
             tutor()
     with remote_scope("account-a", refuse):
-        for message in ("a" * 17000, "person@example.test", "Bearer synthetic-fixture"):
+        for message in ("a" * 17000, "person@example.test", "Bearer synthetic-fixture",
+                        "refresh_token=private-fixture", "github_pat_private-fixture"):
             with pytest.raises(RemoteUnavailable):
                 tutor(message)
     with pytest.raises(RemoteUnavailable):

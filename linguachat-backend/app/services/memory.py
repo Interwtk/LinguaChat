@@ -9,17 +9,21 @@ from ai.schemas import ChatResult, LanguageLevel
 
 MAX_TEXT_LENGTH = 1000
 EMAIL_PATTERN = re.compile(r"\b[^\s@]+@[^\s@]+\.[^\s@]+\b")
-SECRET_PATTERN = re.compile(r"\bsk-[A-Za-z0-9_-]{8,}\b")
+SECRET_PATTERN = re.compile(
+    r"\b(?:bearer\s+\S+|sk-[\w-]{8,}|sb_secret_[\w-]+|gh[pousr]_[\w-]{12,}|"
+    r"github_pat_[\w-]+|eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+|"
+    r"(?:password|access_token|refresh_token|api_key)\s*[:=]\s*\S+)", re.I,
+)
 LONG_NUMBER_PATTERN = re.compile(r"\b\d{7,}\b")
 
 
 def _safe_text(value: object) -> str:
     if not isinstance(value, str):
         return ""
-    text = value.strip()[:MAX_TEXT_LENGTH]
-    text = EMAIL_PATTERN.sub("[email]", text)
-    text = SECRET_PATTERN.sub("[secret]", text)
-    return LONG_NUMBER_PATTERN.sub("[number]", text)
+    # Redact before truncation, including values that cross the storage boundary.
+    text = SECRET_PATTERN.sub("[secret]", value.strip())
+    text = EMAIL_PATTERN.sub("[email]", text[:MAX_TEXT_LENGTH + 320])
+    return LONG_NUMBER_PATTERN.sub("[number]", text)[:MAX_TEXT_LENGTH]
 
 
 # How long a conversation is remembered after its last message, and how many
