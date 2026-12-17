@@ -1319,8 +1319,10 @@ export function AppProvider({ children }) {
       if (!access.valid()) return false
       const stored = raw === null ? profile : JSON.parse(raw)
       if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return false
-      const next = { ...profile, ...stored, ...updates, email: profile.email }
-      const serialized = JSON.stringify({ ...next, email: undefined })
+      const next = { ...profile, ...stored, ...updates }
+      delete next.email
+      const serialized = JSON.stringify(next)
+      if (profile.email) next.email = profile.email
       if (!access.valid() || access.setItem('lc2-profile', serialized) === false
         || !access.valid() || access.getItem('lc2-profile') !== serialized
         || !access.valid()) return false

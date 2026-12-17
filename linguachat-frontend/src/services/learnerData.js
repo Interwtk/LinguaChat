@@ -38,8 +38,10 @@ export function exportLearnerData(access, { now = Date.now(), accountId = null }
       if (raw == null) return null
       const value = parse(raw)
       if (key === 'lc2-profile') {
-        if (!value || typeof value !== 'object' || Array.isArray(value)) return null
-        delete value.email
+        // Older stores can contain a scalar. Preserve recoverable legacy
+        // data, but never include a malformed profile carrying an address.
+        if (Array.isArray(value) || (typeof value === 'string' && value.includes('@'))) return null
+        if (value && typeof value === 'object') delete value.email
       }
       data[key] = value
     }

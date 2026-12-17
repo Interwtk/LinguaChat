@@ -9,7 +9,7 @@ Se trabaja sobre la misma PR desde 11cc30c. La [prueba inicial](https://github.c
 - El inicio permite elegir el curso antes del diagnóstico cuando hay dos opciones. Inglés conserva el banco adaptativo y separa el resultado del nivel disponible. Español para angloparlantes utiliza seis preguntas de comprensión, propone un primer ejercicio escrito y respeta el orden original de las lecciones.
 - Los intereses son opcionales en ambas vías de configuración. La bandeja respeta el curso. La conversación española comprueba la vigencia de la cuenta al enviar, recibir y guardar. Los escenarios son transitorios.
 - La prueba del [candidato intermedio](https://github.com/Interwtk/LinguaChat/actions/runs/49966709962) confirmó los 64 caminos españoles, ocho casos de Chrome y las 52 respuestas modelo de A1 inglés. El ciclo falló por una prueba que reconstruía la firma anterior de configuración y una referencia de episodio que cambió la matriz de preparación. La prueba de dirección verifica exactamente el paso que cambia en el conjunto completo. Ningún archivo curricular generado cambió.
-- Se prueban 17 episodios de inglés y 12 de español abiertos en Pre-A1. A1 permanece en revisión interna con 38 episodios de inglés y 6 de español. Las pruebas de software no acreditan dominio, cobertura lingüística completa ni resultados con estudiantes.
+- Se prueban 17 episodios de inglés y 12 de español abiertos en Pre-A1. A1 permanece en revisión interna con 21 episodios de inglés y 6 de español. Las pruebas de software no acreditan dominio, cobertura lingüística completa ni resultados con estudiantes.
 
 ## Segundo bloque · 16 de diciembre de 2026
 

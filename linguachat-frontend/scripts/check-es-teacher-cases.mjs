@@ -25,10 +25,15 @@ const outcome = (r) => (r.completedObjective ? 'ok' : r.notEvaluable || !r.error
 const tally = { valid: { ok: 0, err: 0, ne: 0 }, error: { ok: 0, err: 0, ne: 0 } }
 const falseCorrections = []
 const missed = []
-for (const c of cases) {
+// Only indices from the versioned, synthetic fixture. Do not emit answer
+// strings, student history or samples from any sealed evaluation.
+const review = { acceptedErrors: [], unresolvedValid: [], unresolvedErrors: [] }
+for (const [index, c] of cases.entries()) {
   const r = evaluateSpanish(c.kind, c.text, { name: 'Alex', ...(c.ctx || {}) })
   const got = outcome(r)
   tally[c.want === 'ok' ? 'valid' : 'error'][got]++
+  if (got === 'ne') review[c.want === 'ok' ? 'unresolvedValid' : 'unresolvedErrors'].push(index)
+  if (got === 'ok' && c.want === 'err') review.acceptedErrors.push(index)
   if (c.want === 'ok' && got === 'err' && !ACCEPTED_NUDGES.has(c.text)) falseCorrections.push(`${c.kind}: ${c.text} (${r.errorType})`)
   if (c.want === 'err' && got === 'ok') missed.push(`${c.kind}: ${c.text}`)
   assert.ok(!/\bTé gusta|\bté gusta|¿Té /.test(r.spellingNote || ''), `accent note changed the pronoun: ${c.text}`)
@@ -41,4 +46,5 @@ if (falseCorrections.length) console.error(falseCorrections.join('\n'))
 if (process.argv.includes('--missed')) console.log(missed.join('\n'))
 assert.equal(falseCorrections.length, 0, 'valid Spanish must not be corrected')
 assert.ok(missed.length <= MAX_MISSED, `errors accepted as correct: ${missed.length} (max ${MAX_MISSED})`)
+console.log('Spanish public regression indices', JSON.stringify(review))
 console.log(`check-es-teacher-cases: ${cases.length} cases · valid accepted ${tally.valid.ok}/${tally.valid.ok + tally.valid.err + tally.valid.ne} · nudged ${tally.valid.err} · not evaluable ${tally.valid.ne} · errors caught ${tally.error.err}/${tally.error.ok + tally.error.err + tally.error.ne} · errors accepted ${missed.length}`)
