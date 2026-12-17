@@ -6,6 +6,8 @@ import { LinguaAvatar } from '../ui/LinguaAvatar'
 import { ThemeToggle } from '../ui/ThemeToggle'
 import { LanguageSwitcher } from '../ui/LanguageSwitcher'
 import { ChattoMascot } from '../mascot/ChattoMascot'
+import { CourseSwitcher } from '../today/CourseSwitcher'
+import { SpanishPlacement } from './SpanishPlacement'
 import { TutorPersonalizationStep } from '../onboarding/TutorPersonalizationStep'
 import { getMotiMoment } from '../../services/motiMoments'
 import {
@@ -19,6 +21,7 @@ import { labelKeyOfLevel } from '../../learning/curriculum/levels.js'
 import { workingLevelId } from '../../learning/curriculum/learnerLevel.js'
 import { loadLearnerModel } from '../../learning/engine/learnerModel.js'
 import {
+  INTEREST_OPTIONS, TUTOR_PREFERENCES_KEY, setInterestSelected,
   CORRECTION_OPTIONS,
   GOAL_OPTIONS,
   PERSONALITIES,
@@ -153,7 +156,8 @@ function PlacementTest() {
   if (phase === 'intro') {
     return (
       <SetupShell step={0} totalSteps={3}>
-        <div className="flex-1 flex flex-col items-center justify-center px-5 py-10 text-center animate-fade-up">
+        <div className="flex-1 flex flex-col items-center justify-center px-5 py-10 text-center animate-fade-up" style={{ overflowY: 'auto', justifyContent: 'safe center' }}>
+          <CourseSwitcher compact />
           <ChattoMascot mood="thinking" size={80} variant="blue" intensity="guide" />
           <div style={{ marginTop: 24, marginBottom: 8 }}>
             <p style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.12em', color: 'var(--accent)' }}>
@@ -281,7 +285,7 @@ function LevelReveal() {
   const moti = getMotiMoment('placementDone')
   const currentCourseLevelId = workingLevelId(loadLearnerModel())
   const result = profile.placementResult || {
-    level: 'B1', vocab: 72, grammar: 65, conversation: 78,
+    level: 'Pre-A1', strengths: [],
     currentCourseLevelId,
     currentCourseLabelKey: labelKeyOfLevel(currentCourseLevelId),
   }
@@ -320,7 +324,7 @@ function LevelReveal() {
             </p>
             <div style={{
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              width: 80, height: 80, borderRadius: '50%', marginBottom: 12,
+              minWidth: 80, padding: '0 14px', height: 80, borderRadius: 40, marginBottom: 12,
               background: 'var(--accent)',
             }}>
               <span style={{ fontSize: '1.75rem', fontWeight: 900, color: '#fff' }}>{result.level}</span>
@@ -343,18 +347,18 @@ function LevelReveal() {
                 {t('placementCourseHeading')}
               </p>
               <p style={{ fontSize: '0.875rem', color: 'var(--ink)', lineHeight: 1.6 }}>
-                {t('placementCourseBody', { course: t(result.currentCourseLabelKey) })}
+                {result.level === 'Pre-A1' ? t(result.currentCourseLabelKey) : t('placementCourseBody', { course: t(result.currentCourseLabelKey) })}
               </p>
             </div>
           )}
 
           <div className="grid gap-3 mb-6">
-            <div className="rounded-2xl p-4" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
+            {strengths.length > 0 && <div className="rounded-2xl p-4" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
               <p style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--positive)', marginBottom: 8 }}>
                 {t('alreadyDoWell')}
               </p>
               <p style={{ fontSize: '0.875rem', color: 'var(--ink)', lineHeight: 1.6 }}>{strengths.join(' ')}</p>
-            </div>
+            </div>}
             <div className="rounded-2xl p-4" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
               <p style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--info)', marginBottom: 8 }}>
                 {t('practiceNext')}
@@ -381,27 +385,11 @@ function LevelReveal() {
             </div>
           </div>
 
-          {/* Confidence bars */}
-          <div className="rounded-2xl p-5 mb-6" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
-            <p style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--muted)', marginBottom: 14 }}>
-            {t('confidenceScore')}
+          {result.sampleSize > 0 && (
+            <p className="mb-6 text-center" style={{ color: 'var(--ink)' }}>
+              {t('placementShortTest')} · {result.correctCount} / {result.sampleSize}
             </p>
-            {[
-              { label: t('vocabulary'), value: result.vocab, color: 'var(--positive)' },
-              { label: t('grammar'), value: result.grammar, color: 'var(--info)' },
-              { label: t('conversation'), value: result.conversation, color: 'var(--accent)' },
-            ].map(bar => (
-              <div key={bar.label} style={{ marginBottom: 14 }}>
-                <div className="flex justify-between mb-1.5">
-                  <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--ink)' }}>{bar.label}</span>
-                  <span style={{ fontSize: '0.8125rem', fontWeight: 700, color: bar.color }}>{bar.value}%</span>
-                </div>
-                <div style={{ height: 6, background: 'var(--border)', borderRadius: 999, overflow: 'hidden' }}>
-                  <div style={{ width: `${bar.value}%`, height: '100%', borderRadius: 999, background: bar.color, transition: 'width 0.8s' }} />
-                </div>
-              </div>
-            ))}
-          </div>
+          )}
 
           {/* Next milestone */}
           <div className="rounded-2xl p-4 mb-6 flex items-center gap-3" style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-tint)' }}>
@@ -429,7 +417,19 @@ function LevelReveal() {
 
 /* ---- SETUP CHOICE: recommended vs personalize ---- */
 function SetupChoice() {
-  const { setAuthStep, applyRecommendedSetup, t } = useApp()
+  const { setAuthStep, applyRecommendedSetup, updateTutorPreferences, tutorPreferences, t } = useApp()
+  const [access] = useState(() => captureLearnerAccess())
+  const [chosen, setChosen] = useState(() => access.getItem(TUTOR_PREFERENCES_KEY) ? tutorPreferences?.interests || [] : [])
+  const [failed, setFailed] = useState(false)
+
+  function proceed(recommended) {
+    if (!access.valid() || !updateTutorPreferences({ interests: chosen }) || !access.valid()) {
+      setFailed(true)
+      return
+    }
+    if (recommended) setFailed(!applyRecommendedSetup())
+    else setAuthStep('tutor-personality')
+  }
 
   return (
     <SetupShell step={1} totalSteps={3}>
@@ -449,11 +449,27 @@ function SetupChoice() {
             </p>
           </div>
 
+          <fieldset className="mb-6">
+            <legend className="font-bold">{t('interests')}</legend>
+            <p className="text-sm my-2" style={{ color: 'var(--muted)' }}>{t('interestsHelp')}</p>
+            <div className="flex flex-wrap gap-2">
+              {INTEREST_OPTIONS.map(id => {
+                const selected = chosen.includes(id)
+                return <button key={id} type="button" aria-pressed={selected}
+                  className="rounded-full text-sm font-semibold px-3 py-2"
+                  style={{ minHeight: 44, border: '1px solid var(--border)', color: selected ? '#fff' : 'var(--ink)', background: selected ? 'var(--accent)' : 'var(--surface)' }}
+                  onClick={() => setChosen(list => setInterestSelected(list, id, !list.includes(id)))}>
+                  {selected && <span aria-hidden="true">✓ </span>}{t(`interest_${id}`)}
+                </button>
+              })}
+            </div>
+          </fieldset>
+          {failed && <p role="alert">{t('authGenericError')}</p>}
           <div className="grid gap-3">
             {/* Recommended — one tap to a balanced Lingua */}
             <button
               type="button"
-              onClick={applyRecommendedSetup}
+              onClick={() => proceed(true)}
               className="card-lift group text-left rounded-3xl p-5 transition-all active:scale-[0.99]"
               style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent)', boxShadow: '0 0 0 3px var(--accent-soft)' }}
             >
@@ -474,7 +490,7 @@ function SetupChoice() {
             {/* Personalize — go into the guided flow */}
             <button
               type="button"
-              onClick={() => setAuthStep('tutor-personality')}
+              onClick={() => proceed(false)}
               className="card-lift group text-left rounded-3xl p-5 transition-all active:scale-[0.99]"
               style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
             >
@@ -718,12 +734,18 @@ function Section({ label, children }) {
 
 /* ---- ROUTER ---- */
 export function SetupFlow() {
-  const { authStep, authUser } = useApp()
+  const { authStep, authUser, activeCourse, profile } = useApp()
+  const result = authStep === 'level-reveal' ? profile?.placementResult : null
+  if ((authStep === 'placement' && activeCourse === 'es') || result?.courseId === 'es') {
+    return <SetupShell step={result ? 1 : 0} totalSteps={3}>
+      <SpanishPlacement key={JSON.stringify([authUser?.id, authStep])} result={result} />
+    </SetupShell>
+  }
   const screens = {
     // Remount the quiz when account identity changes, discarding prior answers.
     placement: <PlacementTest key={authUser?.id ?? 'guest'} />,
     'level-reveal': <LevelReveal />,
-    'setup-choice': <SetupChoice />,
+    'setup-choice': <SetupChoice key={authUser?.id ?? 'guest'} />,
     'tutor-personality': <TutorPersonality />,
     'learning-prefs': <LearningPreferences />,
     personalize: <TutorPersonalizationStep />,

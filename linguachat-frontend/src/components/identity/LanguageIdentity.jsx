@@ -107,7 +107,7 @@ export function LanguageIdentity() {
     resetLocalProgress,
     nativeLanguageInfo,
     interfaceLanguageInfo,
-    targetLanguage,
+    targetLanguage, activeCourse,
     activeCourse,
     setNativeLanguage,
     darkMode,
@@ -325,7 +325,7 @@ export function LanguageIdentity() {
                   fontSize: 10, fontWeight: 700, background: 'var(--accent)',
                   color: '#fff', padding: '2px 9px', borderRadius: 999,
                 }}>
-                  {t(labelKeyOfLevel(workingLevelId(loadLearnerModel())) || 'preA1LevelBadge')}
+                  {activeCourse === 'es' ? t('courseSpanishLevel') : t(labelKeyOfLevel(workingLevelId(loadLearnerModel())) || 'preA1LevelBadge')}
                 </span>
                 <span style={{ fontSize: '0.8125rem', color: 'var(--muted)' }}>
                   {profile.email || 'linguachat.user'}
@@ -390,7 +390,7 @@ export function LanguageIdentity() {
                   {currentLanguage.englishName} · {currentLanguage.code}
                 </p>
                 <p style={{ fontSize: '0.75rem', color: 'var(--muted)', marginTop: 2 }}>
-                  {t('learningEnglish')}
+                  {activeCourse === 'es' ? t('courseNameSpanish') : t('learningEnglish')}
                 </p>
               </div>
               <button

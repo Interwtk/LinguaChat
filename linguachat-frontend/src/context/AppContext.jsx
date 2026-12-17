@@ -820,7 +820,9 @@ export function AppProvider({ children }) {
     let durable
     try {
       if (!access.valid()) throw new Error('Stale recommended setup')
-      durable = updateTutorPreferencesDurably(DEFAULT_TUTOR_PREFERENCES, { access })
+      durable = updateTutorPreferencesDurably(current => ({
+        ...DEFAULT_TUTOR_PREFERENCES, interests: current.interests,
+      }), { access })
       if (!access.valid()) throw new Error('Stale recommended setup')
     } catch {
       setTutorPreferenceSaveFailed(prev => access.valid() ? true : prev)

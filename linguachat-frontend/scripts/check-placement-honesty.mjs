@@ -24,6 +24,9 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
 
+import { SAMPLE_SIZE, nextSpanishQuestion, spanishQuestions, spanishResult } from '../src/services/spanishPlacement.js'
+import { getCourse } from '../src/learning/courses/registry.js'
+import { isValidPlacementResult } from '../src/auth/setupCheckpoint.js'
 import { calculatePlacementResult } from '../src/services/placement.js'
 import {
   PRE_A1, A1, A2, B1, B2, C1, C2, LEVEL_IDS, playableLevelId, labelKeyOfLevel, isLevelAvailable,
@@ -44,6 +47,49 @@ function answers(level, pattern) {
 }
 
 async function main() {
+  const start = calculatePlacementResult({ answers: answers('A1', Array(6).fill(false)) }, 'en')
+  assert.equal(start.level, 'Pre-A1')
+  assert.equal(start.correctCount, 0)
+  assert.equal(start.sampleSize, 6)
+  assert.deepEqual(start.strengths, [])
+  for (const field of ['confidence', 'vocab', 'grammar', 'conversation', 'answers']) assert.ok(!(field in start))
+  assert.ok(isValidPlacementResult(start))
+  ok()
+
+  const course = getCourse('es')
+  const { ES_EPISODES } = await course.loadContent()
+  const bank = spanishQuestions(ES_EPISODES)
+  assert.ok(bank.length >= SAMPLE_SIZE)
+  const first = nextSpanishQuestion(bank, [])
+  const branch = correct => nextSpanishQuestion(bank, [{ id: first.id, correct }])
+  assert.ok(bank.indexOf(branch(false)) < bank.indexOf(first))
+  assert.ok(bank.indexOf(branch(true)) > bank.indexOf(first))
+  assert.throws(() => spanishResult(bank, []))
+  assert.throws(() => spanishQuestions([]))
+  for (let pattern = 0; pattern < 2 ** SAMPLE_SIZE; pattern++) {
+    const path = []
+    for (let index = 0; index < SAMPLE_SIZE; index++) {
+      const question = nextSpanishQuestion(bank, path)
+      assert.equal(question.options.filter(o => o.correct).length, 1)
+      assert.ok(question.target && question.instruction && question.id.startsWith('es:'))
+      path.push({ id: question.id, correct: Boolean(pattern & 2 ** index) })
+    }
+    assert.equal(new Set(path.map(q => q.id)).size, SAMPLE_SIZE)
+    assert.equal(nextSpanishQuestion(bank, path), null)
+    const result = spanishResult(bank, path)
+    assert.equal(result.correctCount, path.filter(a => a.correct).length)
+    assert.equal(result.currentCourseLevelId, 'es_pre_a1')
+    assert.ok(isValidPlacementResult(result))
+    assert.ok(!('answers' in result))
+    const focus = ES_EPISODES.find(e => e.id === result.practiceId)
+    const step = focus.steps.find(s => s.type === 'free_reply' && s.suggestionEn)
+    assert.ok(focus.runtime.copy[step.instructionKey])
+    const example = step.suggestionEn.replaceAll('{name}', 'Alex')
+    assert.ok(focus.runtime.evaluate(step.evalKind, example, { ...step.courseContext, name: 'Alex', independent: true }).completedObjective, focus.id)
+    if (path.some(q => !q.correct)) assert.ok(path.some(q => !q.correct && q.id === focus.id))
+    ok()
+  }
+  console.log('Spanish written placement: 64/64 response paths, local practice, no gate change')
   // 1) A learner who lands at the bottom of the CEFR scale is still only
   //    ever offered the actual playable curriculum, never a raw label taken
   //    at face value.

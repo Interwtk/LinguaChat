@@ -144,7 +144,9 @@ export async function sendChatMessage({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         message,
-        level,
+        // The English partner's lowest supported register is A1. Keep
+        // the actual diagnostic and the guided course separate from it.
+        level: level === 'Pre-A1' ? 'A1' : level,
         mode,
         history: Array.isArray(history) ? history.slice(-8).map(({ role, text, content, correction }) => ({
           role, text: text || content, correction,

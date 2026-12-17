@@ -21,6 +21,7 @@ import { StreakFlame } from './components/ui/StreakFlame'
  * practice surface — which pulls in the episode engine, the session runner and the
  * evaluators.
  */
+const CourseChatScreen = lazyScreen(() => import('./components/today/CourseChat'), m => m.CourseChat)
 const ChatsView = lazyScreen(() => import('./components/chats/ChatsView'), m => m.ChatsView)
 const AuthFlowScreen = lazyScreen(() => import('./components/auth/AuthFlow'), m => m.AuthFlow)
 const SetupFlowScreen = lazyScreen(() => import('./components/setup/SetupFlow'), m => m.SetupFlow)
@@ -260,7 +261,7 @@ function DesktopSidebar() {
 
 /* ─── Main app shell ─── */
 function AppShell() {
-  const { authStep, view, navigateTo, showWelcome, showTutorial, mobileSheet, setMobileSheet, t, ageConfirmationNeeded } = useApp()
+  const { authStep, activeCourse, view, navigateTo, showWelcome, showTutorial, mobileSheet, setMobileSheet, t, ageConfirmationNeeded } = useApp()
   const { focusMode, setFocusMode, toggleFocusMode } = useFocusMode()
   // Exactly one shell is mounted. Rendering both and hiding one with CSS keeps a
   // second, stale copy of every stateful view alive (see services/viewport.js).
@@ -282,15 +283,16 @@ function AppShell() {
    * this sprint exists to remove, so the list replaces it and the way back to Home
    * is drawn at the top of the list.
    */
-  const inConversation = view === 'practice'
+  const inConversation = view === 'practice' && activeCourse !== 'es'
   const isCall = view === 'call' || view === 'video'
-  const panelKind = focusMode ? null : contextPanelFor(view)
+  const panelKind = focusMode || activeCourse === 'es' ? null : contextPanelFor(view)
 
   const screens = (
     <>
       {view === 'today'          && <TodayView />}
       {view === 'chats'          && <ChatsView {...screenLabels} />}
-      {view === 'practice'       && <ConversationRoomScreen {...screenLabels} focusMode={focusMode} onToggleFocusMode={toggleFocusMode} />}
+      {view === 'practice' && activeCourse === 'es' && <CourseChatScreen onExit={() => navigateTo('today')} />}
+      {inConversation && <ConversationRoomScreen {...screenLabels} focusMode={focusMode} onToggleFocusMode={toggleFocusMode} />}
       {view === 'call'           && <CallScreen {...screenLabels} mode="voice" onClose={() => navigateTo('practice')} />}
       {view === 'video'          && <CallScreen {...screenLabels} mode="video" onClose={() => navigateTo('practice')} />}
       {view === 'memory-garden'  && <MemoryGardenScreen {...screenLabels} />}

@@ -93,7 +93,7 @@ function ChatRow({ avatar, title, preview, stamp, unread, onClick, lang }) {
  */
 export function ChatsView({ compact = false, activeId = null, onOpenThread }) {
   const {
-    t, messages, navigateTo, startEpisode, setMobileSheet,
+    t, activeCourse, messages, navigateTo, startEpisode, setMobileSheet,
     localProgress, nativeLanguageInfo, episodeArcVersion,
   } = useApp()
   const [query, setQuery] = useState('')
@@ -129,7 +129,17 @@ export function ChatsView({ compact = false, activeId = null, onOpenThread }) {
 
   const archiveCount = (localProgress?.sessions || []).length
 
-  const threads = [
+  const threads = activeCourse === 'es' ? [
+    {
+      id: 'lingua',
+      avatar: <LinguaAvatar size={46} online />,
+      title: t('courseChatTitle'),
+      preview: t('courseSpanishLevel'),
+      stamp: '',
+      unread: 0,
+      onClick: () => navigateTo('practice'),
+    },
+  ] : [
     {
       id: 'lingua',
       avatar: <LinguaAvatar size={46} online />,
