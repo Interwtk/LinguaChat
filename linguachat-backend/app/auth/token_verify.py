@@ -14,9 +14,8 @@ for us, and is it still good?". A token signed with a shared secret (HS*) cannot
 be checked here, and that is deliberate: accepting one would put a secret able
 to mint sign-ins on this server.
 
-Everything fails closed. Missing configuration, an unreachable key set or keys
-too old to trust all end the same way as a forged token: a 401, with the reason
-in the log and never in the answer.
+Failures deny access. Invalid credentials return 401. A temporary outage of
+the key or session authority returns 503 without triggering a new login.
 
 A valid signature is not enough. The token must also speak for a signed-in
 account of THIS project:
@@ -74,6 +73,10 @@ class TokenRejected(Exception):
     """The reason is for the log. The caller only ever learns "sign in"."""
 
 
+class AuthorityUnavailable(TokenRejected):
+    """Access is denied, but the user's session may still be valid."""
+
+
 def _signed_in_account(claims: dict) -> None:
     """Refuse a verified token that does not belong to a signed-in, non-anonymous account."""
     if claims.get("role") != ACCOUNT_ROLE:
@@ -122,6 +125,7 @@ class KeyCache:
         self._fetched_at: float | None = None
         self._tried_at: float | None = None
         self._lock = Lock()
+        self._fetch_failed = False
 
     def find(self, kid: str) -> jwt.PyJWK | None:
         # The lock is held across the fetch on purpose: a request arriving during
@@ -138,10 +142,14 @@ class KeyCache:
                 try:
                     keys = _usable_keys(self._fetch())
                 except Exception as error:  # whatever went wrong, the answer is "no key"
+                    self._fetch_failed = True
                     logger.warning("sign-in keys could not be fetched: %s", type(error).__name__)
                 else:
                     # A successful empty rotation withdraws previously cached keys.
                     self._keys, self._fetched_at = keys, now
+                    self._fetch_failed = False
+            if kid not in self._keys and self._fetch_failed:
+                raise AuthorityUnavailable("key_source_unavailable")
             return self._keys.get(kid)
 
 
@@ -188,9 +196,11 @@ class TokenVerifier:
             try:
                 active = active_session(subject, sid)
             except Exception:
-                raise TokenRejected("session_unavailable") from None
-            if active is not True:
+                raise AuthorityUnavailable("session_unavailable") from None
+            if active is False:
                 raise TokenRejected("session_closed")
+            if active is not True:
+                raise AuthorityUnavailable("session_unavailable")
         return subject
 
 
@@ -259,8 +269,11 @@ def verified_subject(request: Request) -> str | None:
         if os.getenv("VERCEL") == "1" or policy != "false":
             check = getattr(request.app.state, "session_is_active", None)
             if not callable(check):
-                raise TokenRejected("session_unavailable")
+                def check(*_):
+                    raise AuthorityUnavailable("session_unavailable")
         return _verifier().subject(_bearer(request), active_session=check)
+    except AuthorityUnavailable:
+        raise HTTPException(503, "verification_unavailable", headers={"Retry-After": "5"}) from None
     except TokenRejected as rejected:
         logger.info("sign-in token rejected: %s", rejected)
         raise HTTPException(status_code=401, detail="sign_in_required", headers={"WWW-Authenticate": "Bearer"}) from None

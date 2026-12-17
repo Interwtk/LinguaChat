@@ -15,8 +15,9 @@ from starlette.datastructures import State
 
 from ai.admission import Admission
 from app.auth.account_limits import RequestLimits
+from app.auth.shared_sessions import SessionAuthority, bind_shared_security
 from app.services.quota_store import SharedQuotaStore
-from tests.test_token_verify import _bearer, _clean, _status, client, required
+from tests.test_token_verify import ISSUER, _bearer, _clean, _status, client, required
 
 # docker-library/repo-info, repos/redis/remote/7.4-alpine.md
 IMAGE = "redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"
@@ -106,3 +107,54 @@ def test_authority_outage_must_not_prompt_a_new_login(required, monkeypatch):
     assert response.status_code == 503
     assert "www-authenticate" not in response.headers
     assert "private-fixture" not in response.text
+
+
+def test_shared_session_revocation_wins_during_lookup(redis_socket):
+    with connection(redis_socket) as a, connection(redis_socket) as b:
+        other = SessionAuthority(b, ISSUER, lambda *_: True)
+
+        def concurrent(sub, sid):
+            other.revoke(sub, sid)
+            return True
+
+        first = SessionAuthority(a, ISSUER, concurrent)
+        assert first("u", "s") is False
+        assert other("u", "s") is False
+        assert other("v", "s") and other("u", "second")
+        assert SessionAuthority(a, "other", lambda *_: True)("u", "s")
+
+
+def test_store_failure_recovers_without_a_new_login(redis_socket, required, monkeypatch):
+    monkeypatch.setenv("LINGUACHAT_AUTH_REQUIRE_LIVE_SESSION", "true")
+    monkeypatch.setattr(client.app, "state", State())
+    headers = _bearer()
+    with connection(redis_socket) as live, connection(redis_socket + ".missing") as missing:
+        authority = bind_shared_security(client.app, live, ISSUER, lambda *_: True)
+        assert _status(headers).status_code == 200
+        authority.client = missing
+        assert _status(headers).status_code == 503
+        authority.client = live
+        assert _status(headers).status_code == 200
+        authority.revoke("account-a", "session-of-account-a")
+        assert _status(headers).status_code == 401
+        assert _status(_bearer("account-b")).status_code == 200
+        with client.app.state.reserve_ai("account-b", "chat", "test", 100, 300) as ok:
+            assert not ok
+
+
+def test_crashed_worker_slot_is_reclaimed(redis_socket):
+    from hashlib import sha256
+    subject = "abandoned"
+    key = "requests:v1:" + sha256(subject.encode()).hexdigest()
+    with connection(redis_socket) as instance:
+        store = SharedQuotaStore(instance)
+        with store.transaction(key, ttl=180) as (now, records):
+            records[key] = {"slots": {"abandoned": now + 0.5}, "recent": [now]}
+        policy = RequestLimits(store, concurrency=1, per_minute=2)
+        with policy.reserve(subject) as delay:
+            assert delay == 1
+        time.sleep(0.6)
+        with policy.reserve(subject) as delay:
+            assert delay == 0
+        with policy.reserve(subject) as delay:
+            assert delay > 1

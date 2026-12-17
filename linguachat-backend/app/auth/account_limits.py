@@ -6,6 +6,8 @@ import math
 import os
 from uuid import uuid4
 
+from app.services.quota_store import transact
+
 from fastapi import Depends, HTTPException, Request
 
 from app.auth.token_verify import verified_subject
@@ -25,8 +27,9 @@ class RequestLimits:
     def reserve(self, subject):
         key = "requests:v1:" + hashlib.sha256(subject.encode()).hexdigest()
         slot = uuid4().hex
-        retry = 0
-        with self.store.transaction(key, ttl=180) as (now, records):
+
+        def claim(now, records):
+            retry = 0
             user = records.get(key, {})
             recent = [start for start in user.get("recent", []) if start > now - 60]
             slots = {k: end for k, end in user.get("slots", {}).items() if end > now}
@@ -37,6 +40,12 @@ class RequestLimits:
             else:
                 slots[slot] = now + 120
                 records[key] = {"recent": [*recent, now], "slots": slots}
+            return retry
+
+        def release(_now, records):
+            records.get(key, {}).get("slots", {}).pop(slot, None)
+
+        retry = transact(self.store, (key,), 180, claim)
         try:
             yield retry
         finally:
@@ -44,9 +53,7 @@ class RequestLimits:
                 # A failed release must not turn a successful mutation into
                 # an apparent failure and encourage resubmission. Slots expire.
                 try:
-                    with self.store.transaction(key, ttl=180) as (_, records):
-                        user = records.get(key, {})
-                        user.get("slots", {}).pop(slot, None)
+                    transact(self.store, (key,), 180, release)
                 except Exception:
                     logger.warning("request slot release deferred to expiry")
 

@@ -39,7 +39,8 @@ def test_ambiguous_authorization_is_not_identity(required):
 
 def test_closed_session_and_unavailable_checker_fail_closed(required, monkeypatch):
     monkeypatch.setenv("LINGUACHAT_AUTH_REQUIRE_LIVE_SESSION", "true")
-    assert _chat(_bearer()).status_code == 401
+    assert _chat(_bearer()).status_code == 503
+    assert _chat().status_code == 401
     active = {("account-a", "session-of-account-a")}
     monkeypatch.setattr(client.app, "state", State({"session_is_active": lambda sub, sid: (sub, sid) in active}))
     assert _chat(_bearer()).status_code == 200
@@ -64,17 +65,17 @@ def test_response_limits_and_private_errors(required):
 def test_deployment_requires_shared_session_check_even_without_optional_flag(required, monkeypatch):
     monkeypatch.setenv("VERCEL", "1")
     monkeypatch.setenv("LINGUACHAT_AUTH_REQUIRE_LIVE_SESSION", "false")
-    assert _status(_bearer()).status_code == 401
+    assert _status(_bearer()).status_code == 503
     for value in (None, False, 1, "yes"):
         monkeypatch.setattr(client.app, "state", State({"session_is_active": lambda *_: value}))
-        assert _status(_bearer()).status_code == 401
+        assert _status(_bearer()).status_code == (401 if value is False else 503)
 
     def unavailable(*_):
         raise RuntimeError("private-fixture")
 
     monkeypatch.setattr(client.app, "state", State({"session_is_active": unavailable}))
     reply = _status(_bearer())
-    assert reply.status_code == 401 and "private-fixture" not in reply.text
+    assert reply.status_code == 503 and "private-fixture" not in reply.text
 
 
 def test_key_rotation_removes_cached_keys_and_rejects_duplicates():

@@ -397,12 +397,16 @@ def test_keys_over_plain_http_are_refused(required, monkeypatch):
     assert _chat(_bearer()).status_code == 401
 
 
-def test_jwks_unreachable_is_a_401_on_the_route(required, monkeypatch):
+def test_jwks_unreachable_returns_503_even_during_cooldown(required, monkeypatch):
     def down(_url):
         raise OSError("connection refused")
 
     monkeypatch.setattr(token_verify, "_fetch_jwks", down)
-    assert _chat(_bearer()).status_code == 401
+    for _ in range(2):
+        reply = _chat(_bearer())
+        assert reply.status_code == 503 and reply.headers["retry-after"] == "5"
+        assert "www-authenticate" not in reply.headers
+    assert _chat().status_code == 401
 
 
 def test_the_preview_adapter_is_covered_too(required, monkeypatch):

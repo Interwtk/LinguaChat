@@ -9,6 +9,8 @@ import logging
 from hashlib import sha256
 from uuid import uuid4
 
+from app.services.quota_store import transact
+
 from ai.remote_budget import MAX_INPUT_BYTES, OUTPUT_LIMITS
 
 
@@ -38,8 +40,8 @@ class Admission:
         key = "ai:v1:" + sha256(subject.encode()).hexdigest()
         global_key = "ai:v1:total"
         lease = uuid4().hex
-        allowed = False
-        with self.store.transaction(global_key, key, ttl=172800) as (now, records):
+
+        def claim(now, records):
             # Keep only the current day, the sliding minute and active leases.
             day = int(now // 86400)
             total = records.get(global_key, {})
@@ -50,18 +52,23 @@ class Admission:
             leases = {k: end for k, end in user.get("leases", {}).items() if end > now}
             if (total_used + cost <= self.daily and user_used + cost <= self.account
                     and len(recent) < self.rate and len(leases) < self.slots):
-                allowed = True
                 leases[lease] = now + 120
                 records[global_key] = {"day": day, "used": total_used + cost}
                 records[key] = {"day": day, "used": user_used + cost,
                                 "recent": [*recent, now], "leases": leases}
+                return True
+            return False
+
+        def release(_now, records):
+            records.get(key, {}).get("leases", {}).pop(lease, None)
+
+        allowed = transact(self.store, (global_key, key), 172800, claim)
         try:
             yield allowed
         finally:
             if allowed:
                 try:
-                    with self.store.transaction(key, ttl=172800) as (_, records):
-                        records[key]["leases"].pop(lease, None)
+                    transact(self.store, (key,), 172800, release)
                 except Exception:
                     # The debit already committed. Expiry reclaims this slot.
                     logging.getLogger(__name__).warning("AI slot release deferred to expiry")
