@@ -46,4 +46,13 @@ check('reject secret canaries without printing values or permitting public maps'
   assert.throws(() => inspectAsset('main.js', '//# sourceMappingURL=data:fixture'), /Unsafe browser/)
   inspectAsset('index.html', '<main></main>')
 })
+check('reject copied configuration files and server-only values regardless of prefix', () => {
+  const marker = 'synthetic-private-marker-for-browser-ci'
+  for (const path of ['.env', 'copy/.env.production', 'assets/config.pem', 'client.js.map.gz']) {
+    assert.throws(() => inspectAsset(path, ''), /Unsafe browser/)
+  }
+  for (const path of ['index.html', 'assets/chunk.js', 'assets/site.css', 'data.json']) {
+    assert.throws(() => inspectAsset(path, 'prefix' + marker, [marker]), e => e.message.includes('Unsafe') && !e.message.includes(marker))
+  }
+})
 console.log(`check-public-key: ${passed} passed, 0 failed`)
