@@ -4,17 +4,25 @@
 
 La migración terminó en `a24afd4`. Para continuar usar [estado](../../STATE.md), [tareas](../../TASKS.md), [seguridad](../../SECURITY.md) y [roadmap](../../ROADMAP.md). El punto de entrada del servidor de desarrollo y el adaptador de despliegue comparten límites y tratamiento de errores. El proveedor local sigue siendo el predeterminado. Las credenciales privadas son exclusivas del servidor. El control de firma y sesión sigue condicionado a configuración y pruebas reales autorizadas. El inventario SQL revisado no se ha ejecutado. El bloqueo de la rama temporal de seguridad se suma al de main.
 
+### Segundo bloque de #140 · 16 de diciembre de 2026
+
+- El código parte de d9dfe40. La fuente de integración continúa en main a24afd4. Revisar [la evidencia de la PR](https://github.com/Interwtk/LinguaChat/pull/140) antes de tomar el estado de un commit como vigente. Revisión humana obligatoria, sin fusión automática.
+- G3 incorpora un verificador de firma sin conexión para claves públicas de confianza. La salida HS256 solo indica un encabezado sin verificar. Confirmar emisor, firma real, revocación, permisos y RLS por separado con autorización específica. Ver [los pasos y las alternativas](../../SECURITY.md).
+- G4 combina una fuente de sesiones inyectada y denegaciones compartidas por emisor, cuenta y sesión. 401 identifica credenciales inválidas o cierre confirmado. Un fallo temporal de consulta impide el acceso con 503 sin forzar el login. La aplicación productiva sigue sin autoridad conectada.
+- Datos por titular con controles de etiqueta, cambio de cuenta, errores de almacenamiento y reintento. La memoria enviada a Lingua prioriza lo vencido y limita vocabulario a los ejemplos de recuperación pertinentes. Ningún registro del chat desbloquea niveles ni acredita dominio. El tutor remoto y los pagos siguen deshabilitados.
+- La bandeja se carga al abrirla y conserva recuperación ante error. La hoja de notas contiene el foco y lo devuelve al cierre. Hay comprobaciones de componentes reales con Chrome, dos anchos, dos temas y dos direcciones de lectura. No hay cambios de currículo ni de Chatto.
+
 ### G5 · Límites por cuenta
 
 El maestro del 03-12-2026 identificaba como pendiente el estado compartido. Toda solicitud protegida comparte el límite de la identidad autenticada por el servidor. Ni el identificador de conversación, ni el rol declarado, ni el usuario enviado en el cuerpo cambian el titular. Controlar tasa, simultaneidad y gasto de IA entre instancias. La memoria de un proceso es insuficiente.
 
-En #140 se añaden una ventana móvil común para las cuatro rutas, cupos concurrentes, reservas de IA por titular y globales, y un adaptador para transacciones compartidas. La prueba de dos procesos usa un doble transaccional con SQLite temporal en CI. No hay servicio nuevo, gasto, credenciales o almacenamiento de producción configurado. Falta probar reloj, concurrencia, consistencia, fallos y expiración en un almacén de red autorizado. El control requiere además G3 y G4.
+En #140 se añaden una ventana móvil común para las cuatro rutas, cupos concurrentes, reservas de IA por titular y globales, y un adaptador para transacciones compartidas. La prueba de dos procesos usa un doble transaccional con SQLite temporal en CI. No hay servicio nuevo, gasto, credenciales o almacenamiento de producción configurado. Redis real efímero en GitHub Actions prueba reloj, concurrencia, vencimiento y recuperación sin abrir puertos. Cada lectura conserva el vencimiento existente y los conflictos se reintentan de forma limitada. Falta probar la instalación distribuida autorizada con límites de tiempo, persistencia, ACL, TLS y respuesta a particiones. El control requiere además G3 y G4.
 
 ### G6 · Recuperación de sesiones ante 401
 
 Con `VITE_AUTH_SEND_TOKEN=true`, `authorizedFetch` protege `/chat`, `/chat/forget`, `/premium/status` y `/practice/extra/authorize` bajo /api. Un 401 permite una sola renovación compartida y un único reintento por solicitud. Si vuelve a fallar se regresa al acceso con aviso y se preserva el progreso. El enfriamiento tras un fallo dura 30 segundos. Una respuesta anterior nunca debe renovar, reenviar el cuerpo ni cerrar una sesión posterior. 429 y 503 no son errores de identidad.
 
-La base pasó de 16 comprobaciones iniciales a 23 durante la migración. Mantener esta implementación y sus pruebas. Las nuevas regresiones cubren destino, respuestas tardías, lectura de JSON, restauración inicial del SDK, enfriamiento y separación de cuentas. `/learning/evaluate` mantiene su contrato independiente sin token, sin memoria por titular ni reserva remota. Ver [fronteras y validación pendiente](../../SECURITY.md).
+La base pasó de 16 comprobaciones iniciales a 23 durante la migración. La revisión d9dfe40 conservó 33 casos. El segundo bloque añade una caída antes y después de renovar, con recuperación sin perder la cuenta. Las nuevas regresiones cubren destino, respuestas tardías, lectura de JSON, restauración inicial del SDK, enfriamiento y separación de cuentas. `/learning/evaluate` mantiene su contrato independiente sin token, sin memoria por titular ni reserva remota. Ver [fronteras y validación pendiente](../../SECURITY.md).
 
 ## 0. Estado de la consolidación para Codex · 14 de diciembre de 2026
 

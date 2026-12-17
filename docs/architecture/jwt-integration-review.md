@@ -13,7 +13,7 @@
 | 4 | Emisor y audiencia | Emisor exacto y audiencia por variables de entorno. Valores esperados del proveedor: emisor `https://<proyecto>.supabase.co/auth/v1`, audiencia `authenticated`. **Por confirmar con el proyecto actual** (JWKS y `scripts/token_shape.py`); no se inventan |
 | 5 | Expiración | `exp` obligatorio y `nbf` respetado, con 30 s de margen. Sin `sub`: rechazo |
 | 6 | Aislamiento | La única identidad es el `sub` verificado. `user_id` del cuerpo se ignora. La memoria del chat se indexa por `hash(sub, sesión)`: el id de otra cuenta no alcanza nada |
-| 7 | Sin token | Interruptor apagado: todo igual que hoy. Encendido: 401, motivo solo en el registro. También 401 si faltan las claves o la configuración (falla cerrado) |
+| 7 | Sin token | Interruptor apagado: todo igual que hoy. Encendido: 401, motivo solo en el registro. Configuración inválida o clave desconocida dan 401. Una caída del servicio de claves sin clave válida en caché o una autoridad de sesión indisponible dan 503 |
 | 8 | Sesiones existentes | Al cargar, la sesión guardada se lee y su token se anota. Al encender, la memoria de chat anterior (24 h como máximo) deja de alcanzarse: se pierde contexto, no progreso, que vive en el dispositivo. Pases Premium anteriores: solo valen si su `sub` coincide |
 | 9 | Efecto en `/chat` | Encendido: exige sesión. Cierra el acceso directo sin cuenta y hace posible un límite por cuenta. No cambia escenarios ni filtro |
 | 10 | Efecto en Premium | Un pase de otra cuenta recibe 403 y no gasta bloques. El límite diario pasa a ser de la cuenta verificada |

@@ -21,6 +21,12 @@ El requirements de la raíz corresponde a las funciones de despliegue. El archiv
 completo. Para verificar esos artefactos por separado se puede usar
 `linguachat-backend/.venv/bin/python -m pip download --only-binary=:all: --no-deps --require-hashes -r linguachat-backend/requirements-jwt.lock -d .qa/wheels`.
 
+## QA aislada de la PR de seguridad
+
+En GitHub Actions las pruebas de Redis y Chrome son obligatorias. Para reproducirlas en Cloud con dependencias ya disponibles en Linux, exportar `LC_QA_REDIS=1 LC_QA_CHROME=1` antes del ciclo. Se necesitan redis-server y google-chrome. La alternativa del test de Redis usa una imagen oficial anclada por digest, ejecutada sin red en Docker con un socket UNIX temporal y puerto 0. No enlazar servicios reales ni montar datos de usuario. Sin esas herramientas indicar las pruebas omitidas. La suite del navegador compila componentes en un directorio temporal y descarta el perfil al terminar.
+
+La integración en Actions también contrasta las plantillas, las garantías del producto y los espacios del diff después del build. Mantener checkout completo para la prueba P3. Los cinco trabajos de Actions y el script de Cloud son mecanismos de ejecución distintos. Registrar cuál se ejecutó.
+
 ## Desarrollo local en el contenedor
 
 Desde la raíz, en dos terminales con los valores anteriores, ejecutar un comando por terminal.

@@ -126,6 +126,7 @@ def test_credentials_are_redacted_in_all_memory_paths(sample):
 
 def test_remembered_topics_cannot_carry_contact_or_credentials():
     from app.routes.chat import _safe_optional_context
-    for value in ("test@example.test", "Bearer private-fixture", "123456789", "x" * 41):
+    assert _safe_optional_context({"remembered_like": "x" * 41}) == {"remembered_like": "x" * 40}
+    for value in ("test@example.test", "Bearer private-fixture", "123456789", "x" * 29 + " test@example.test"):
         assert not _safe_optional_context({"remembered_like": value})
     assert _safe_optional_context({"remembered_like": "music"}) == {"remembered_like": "music"}

@@ -9,9 +9,13 @@ from contextlib import contextmanager
 from copy import deepcopy
 import json
 
+
 def _conflict(exc):
     # The deployed local-only entrypoint has no Redis dependency.
-    from redis.exceptions import WatchError
+    try:
+        from redis.exceptions import WatchError
+    except ImportError:
+        return False
     return isinstance(exc, WatchError) and not (exc.__context__ or exc.__cause__)
 
 

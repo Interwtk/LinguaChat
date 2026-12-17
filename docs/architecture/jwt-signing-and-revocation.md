@@ -18,7 +18,7 @@
 | Secretos en el servidor | Ninguno | Ninguno (la clave pública ya es pública) |
 | Latencia por petición | ~0: verificación local en memoria. Solo la primera petición de una instancia nueva, o un `kid` nuevo, descarga el JWKS (tiempo máximo 3 s) | **+1 ida y vuelta** Vercel ↔ Supabase en cada petición sin caché (decenas a cientos de ms según la región). Con caché de ≤ 30 s por `sha256(token)`, y nunca más allá de `exp`, la mayoría de las peticiones no esperan |
 | Disponibilidad | Depende del JWKS solo al arrancar o al rotar claves; caché de 10 min | Cada petición sin caché depende de Supabase Auth y de sus límites de frecuencia |
-| Si el proveedor no responde | 401 (sin claves no se acepta nada) | Denegar. **503 «servicio de acceso no disponible», no 401**: un 401 enviaría a todos a iniciar sesión en bucle durante una caída. El frontend trata el 503 como «sin conexión» |
+| Si el proveedor no responde | 503 cuando falla la consulta sin una clave vigente. No extender la confianza de claves vencidas | Denegar con 503 ante indisponibilidad temporal. Reservar 401 para identidad inválida |
 | Token revocado (sesión cerrada) | Válido hasta `exp` (G4) | Posible revocación inmediata **si** el servidor de Auth rechaza tokens de sesiones cerradas. **Por verificar en el proyecto real**: la documentación no basta para afirmarlo aquí |
 | Anónimo y rol | `is_anonymous` y `role` en los claims verificados | Los mismos campos en la respuesta del usuario: se exige `is_anonymous: false`, y `role` según el claim |
 | Datos personales | Ninguno: solo `sub` | La respuesta incluye correo y metadatos: el servidor solo conserva el `id` y no registra el cuerpo |
@@ -31,7 +31,7 @@
 
 ## 3. G4: cerrar sesión y revocación
 
-Actualización para 1.0. La tabla describe el modo de firma aislado. El verificador de esta PR exige además una sesión activa cuando Vercel se identifica mediante `VERCEL=1` o se configura el control estricto. No hay adaptador compartido conectado. Las cuatro rutas protegidas devuelven 401 en modo estricto sin ese adaptador. No activar en producción.
+Actualización para 1.0. La tabla describe el modo de firma aislado. El verificador de esta PR exige además una sesión activa cuando Vercel se identifica mediante `VERCEL=1` o se configura el control estricto. El adaptador compartido se prueba con fuentes sintéticas y Redis efímero. En modo estricto, una firma válida sin autoridad disponible devuelve 503 y una sesión cerrada devuelve 401. No activar en producción.
 
 | Hecho | Prueba |
 |---|---|
@@ -44,7 +44,7 @@ Actualización para 1.0. La tabla describe el modo de firma aislado. El verifica
 **Para una revocación estricta haría falta una de estas opciones:**
 1. B en las rutas afectadas, si se confirma que el servidor de Auth rechaza tokens de sesiones cerradas.
 2. Un `exp` más corto en el proyecto: menor ventana y más renovaciones. Cambia la configuración de producción y lo decide el propietario.
-3. Una lista de sesiones cerradas en el servidor. **No sirve hoy**: cada instancia *serverless* tiene su propia memoria y no hay almacén compartido.
+3. Una lista de sesiones cerradas en el servidor. Requiere una fuente durable y un almacén compartido de denegaciones. La implementación de prueba no está autorizada en producción.
 4. Límites de sesión del proveedor (duración o inactividad), según el plan contratado. Requiere decidir sobre el plan.
 
 ## 4. Antes de activar (pendiente de autorización)

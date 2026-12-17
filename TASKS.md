@@ -6,11 +6,12 @@
 
 ## Siguientes tareas por prioridad
 
-1. G5 y G6 recuperados en el maestro. Antes de activar, validar sesión compartida, cuota y rechazo de errores con dos instancias, sin abrir rutas o restaurar datos de otra cuenta.
-2. Validar con infraestructura autorizada el almacenamiento compartido para revocación y cuotas. El ensayo actual usa dos procesos con un doble y un archivo SQLite temporal. Falta validar el almacén de red. No habilitar el proveedor ni almacenar identificadores en logs.
-3. Completar el control de sesión en navegador, cachés, cabeceras del documento y CSRF. Mantener recuperación PKCE e impedir que el cambio de cuenta revele respuestas de la anterior.
+1. G3 y G4. Solicitar autorización para una cuenta temporal, lectura privada del emisor y JWKS y una fuente de vigencia por sesión. Confirmar firma efectiva, cierre remoto, renovación, indisponibilidad y rotación. Mantener apagados ambos interruptores.
+2. G5. Ya existen pruebas con dos procesos y un doble y con seis clientes Redis reales. Requiere autorización de un almacén compartido sin coste adicional. Verificar TLS, ACL, caída de red y reinicio sin sobrepasar cuotas. Mantener presupuesto cero y ejecución menor que las reservas.
+3. G6. Probar con permiso los diez recorridos reales, CSP y caché detrás del proxy sin publicar. Evaluar la migración a intermediario de servidor solo con autorización. Verificar PKCE, 503, cambio de cuenta y rechazo de envío cruzado.
 4. Revisar de forma privada el alcance de los datos históricos. Autorizar por separado cada corrección de punta, intervención de soporte o alteración del historial.
 5. Confirmar firma, sesiones y RLS solo con permiso y entorno protegido. Revisar contratos de eliminación, exportación y retención antes de habilitar la persistencia. LC-CLOUD-001 sigue bloqueada aunque #123 se fusionó.
-6. Retomar los demás criterios del [roadmap](ROADMAP.md) por separado. No abrir A1, activar pagos ni desplegar durante estos trabajos.
+6. Validar la priorización de repasos con transferencia independiente y medir el efecto de los paquetes en dispositivos modestos. Mantener la separación entre cursos y la revisión pedagógica humana.
+7. Retomar los demás criterios del [roadmap](ROADMAP.md) por separado. No abrir A1, activar pagos ni desplegar durante estos trabajos.
 
 La cola histórica sigue en [.ai/TASKS.md](.ai/TASKS.md). No reactivar automatizaciones retiradas.

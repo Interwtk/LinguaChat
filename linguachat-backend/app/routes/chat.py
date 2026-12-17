@@ -268,10 +268,10 @@ def _safe_optional_context(value) -> dict:
         raw = value.get(key)
         if isinstance(raw, str):
             text = raw.strip()
-            if text and len(text) <= 40 and not any(pattern.search(text) for pattern in (
+            if text and not any(pattern.search(text[:360]) for pattern in (
                 EMAIL_PATTERN, SECRET_PATTERN, LONG_NUMBER_PATTERN
             )):
-                safe[key] = text
+                safe[key] = text[:40]
     topic = _safe_topic(value.get("topic"))
     if topic:
         safe["topic"] = topic

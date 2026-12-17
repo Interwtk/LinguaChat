@@ -184,3 +184,35 @@ def test_ai_debit_survives_provider_timeout_and_lease_expiry(redis_socket):
         for account in ("timeout", "new"):
             with one(account, *args) as exhausted:
                 assert not exhausted
+
+
+def test_wrong_authority_cannot_grant_a_session(required, redis_socket, monkeypatch):
+    monkeypatch.setenv("LINGUACHAT_AUTH_REQUIRE_LIVE_SESSION", "true")
+    monkeypatch.setattr(client.app, "state", State())
+    calls = []
+    with connection(redis_socket) as live:
+        bind_shared_security(client.app, live, ISSUER + "/other", lambda *_: calls.append(1) or True)
+        assert _status(_bearer()).status_code == 503
+        assert not calls
+
+
+@pytest.mark.parametrize("ambiguous,attempts", [(True, 1), (False, 8)])
+def test_ambiguous_commit_is_never_replayed_and_contention_is_bounded(ambiguous, attempts):
+    from contextlib import contextmanager
+
+    class Conflict:
+        calls = 0
+
+        @contextmanager
+        def transaction(self, *keys, ttl):
+            self.calls += 1
+            yield 100, {}
+            if ambiguous:
+                raise redis.WatchError("uncertain") from TimeoutError()
+            raise redis.WatchError("contended")
+
+    store = Conflict()
+    with pytest.raises(redis.WatchError):
+        with RequestLimits(store).reserve("u"):
+            pytest.fail("no unconfirmed grant may reach a route")
+    assert store.calls == attempts

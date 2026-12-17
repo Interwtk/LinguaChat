@@ -194,6 +194,8 @@ class TokenVerifier:
             raise TokenRejected("lifetime")
         if active_session is not None:
             try:
+                if getattr(active_session, "issuer", self.issuer) != self.issuer:
+                    raise AuthorityUnavailable("session_source_mismatch")
                 active = active_session(subject, sid)
             except Exception:
                 raise AuthorityUnavailable("session_unavailable") from None

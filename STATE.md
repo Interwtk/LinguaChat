@@ -2,7 +2,19 @@
 
 La base de revisión es main en `a24afd4`. La [PR #140](https://github.com/Interwtk/LinguaChat/pull/140) contiene cambios candidatos. Las mediciones por commit y los dos ciclos finales se registran en la PR, sin crear otro commit para publicar un resultado. Antes de continuar comprobar su estado y SHA. El entorno Codex Cloud figura disponible sobre main. La ejecución de este bloque usa GitHub Actions, sin depender de un checkout del propietario.
 
-## Evidencia
+## Segundo bloque · 16 de diciembre de 2026
+
+Se conserva d9dfe40 y su evidencia de [dos](https://github.com/Interwtk/LinguaChat/actions/runs/49416110599) [ciclos](https://github.com/Interwtk/LinguaChat/actions/runs/49417607145). El nuevo diff requiere ciclos propios. Consultar el SHA y los resultados de la sección Evidence de [#140](https://github.com/Interwtk/LinguaChat/pull/140) antes de integrar.
+
+- [Reproducción en a24d74e](https://github.com/Interwtk/LinguaChat/actions/runs/49420690980). Cuatro fallos. Leer renovaba un TTL de dos segundos a 180. Disputar la última plaza de solicitudes o de IA producía conflictos no resueltos. Un fallo temporal de autoridad devolvía 401.
+- [1dbca9f](https://github.com/Interwtk/LinguaChat/actions/runs/49949267293) corrigió el adaptador, la revocación y la respuesta temporal. Backend con 1991 aprobadas y 28 omitidas. Se interrumpió el frontend al avanzar la rama.
+- [8186255](https://github.com/Interwtk/LinguaChat/actions/runs/49949809163) incorporó firma offline, cabeceras y privacidad. Backend con 2001 aprobadas y 28 omitidas. La aserción de CSP leyó la entidad HTML de comilla literalmente. Se decodifica la entidad y se sigue comprobando la directiva completa.
+- [fd7639f](https://github.com/Interwtk/LinguaChat/actions/runs/49950579077) comprobó 8 combinaciones en Chrome y midió 768,3 KiB de entrada frente a 772,6 KiB. Falló el contrato estático de temas recordados. Se conservó la aserción original y se probaron también los cuerpos emitidos por el adaptador compilado.
+- [493d530](https://github.com/Interwtk/LinguaChat/actions/runs/49951052907) pasó frontend 120/120, build, 34 de recuperación, 43 de datos, 8 variantes en Chrome, 30 de integridad con P3 y 16 garantías. Entrada de 768,4 KiB con la corrección de contexto. Una prueba previa de backend reveló que los temas largos deben recortarse a 40 caracteres. Se restaura el recorte después de filtrar información sensible. Se añaden controles del emisor y de la confirmación ambigua de cuotas.
+
+El backend de las pruebas usa el motor local o dobles. Ninguna consulta real de Auth, Supabase o IA. No se han cambiado despliegues, ramas históricas, evaluaciones selladas ni el acceso a contenido. Restan autorizaciones de G3–G5, pruebas reales, privacidad histórica y revisión humana. Las variaciones de este bloque no cuentan para el cierre hasta repetir los dos ciclos.
+
+## Evidencia del primer bloque
 
 - [Base de la migración](https://github.com/Interwtk/LinguaChat/actions/runs/49294240609). QA verde sobre a24afd4. La historia P3 se conserva.
 - [Reproducción sintética](https://github.com/Interwtk/LinguaChat/actions/runs/49350895749) en 83005da. Fallaron los 14 casos nuevos del backend y 4 de 27 casos de reintento. El primer ajuste dejó un error de limpieza de una prueba que afectó a 81 casos posteriores. Se aisló el estado de Starlette, conservando las aserciones.
