@@ -1,5 +1,12 @@
-# Estado de LinguaChat 1.0 · PR #140
+# Estado verificable de LinguaChat · 17-12-2026
+**Fuente de decisiones:** [Maestro](docs/project/LINGUACHAT-MASTER.md). Antes de trabajar, comprobar main y #140 en vivo.
+- Main antes de la reconciliación documental: a24afd4. Candidato funcional: PR #140 en 3487470, abierto y no fusionado en la última lectura; dos ciclos Linux exitosos sobre ese SHA, 120/120 y 2057 backend aprobadas/28 omitidas. No trasladar evidencia a otro SHA.
+- El inventario de #140 que sigue describe SOLO el candidato, no main ni producción. Los parches Ellie (interfaz/tutor turco/chino, navegador simulado) permanecen fuera de la PR hasta reconciliación autorizada. Último traspaso en maestro §8.
+- Codex único escritor autorizado para retomar tras esta reconciliación; Ellie/subagentes pausados hasta orden del propietario. Un lock en .ai/TASKS.md. No reactivar automatizaciones.
+- P0 seguridad/privacidad y legal; P1 currículo ambos idiomas, personalización, QA multientorno; P2 global; P3 cobros/media. Ver TASKS.
+- Esta revisión solo reconcilia documentos; no cambia código, tests, flags, producción ni disponibilidad. No se certifica una corrida QA nueva; verificar revisión exacta.
 
+## Evidencia histórica del candidato #140
 La base de revisión es main en `a24afd4`. La [PR #140](https://github.com/Interwtk/LinguaChat/pull/140) contiene cambios candidatos. Las mediciones por commit y los dos ciclos finales se registran en la PR, sin crear otro commit para publicar un resultado. Antes de continuar comprobar su estado y SHA. El entorno Codex Cloud figura disponible sobre main. La ejecución de este bloque usa GitHub Actions, sin depender de un checkout del propietario.
 
 ## Acceso y práctica escrita · 17 de diciembre de 2026
@@ -42,4 +49,4 @@ El backend de las pruebas usa el motor local o dobles. Ninguna consulta real de 
 
 [AGENTS.md](AGENTS.md) y [guía de Cloud](docs/project/CODEX-CLOUD.md) para ejecución. Mantener proveedor local, JWT y pagos apagados. El control de despliegue Git desactiva main y la rama temporal de esta revisión. La antigua PR #123 se fusionó, quedan pruebas de datos pendientes. No iniciar workers retirados.
 
-La versión no está lista para lanzamiento. Consultar [seguridad](SECURITY.md), [prioridades](TASKS.md) y [fases](ROADMAP.md). Se requiere autorización y revisión humana antes de cambiar los límites actuales.
+La versión no está lista para lanzamiento. Consultar [seguridad del candidato](https://github.com/Interwtk/LinguaChat/blob/3487470/SECURITY.md), [prioridades](TASKS.md) y [fases](ROADMAP.md). Se requiere autorización y revisión humana antes de cambiar los límites actuales.

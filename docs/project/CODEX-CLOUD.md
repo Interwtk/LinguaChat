@@ -1,7 +1,6 @@
 # LinguaChat en Codex Cloud
 
-El único origen de código es `Interwtk/LinguaChat`. Usar `main` con historial completo.
-No se necesitan archivos del PC, cuentas de prueba, claves ni Claude Code.
+El único origen de código es `Interwtk/LinguaChat`. Leer primero [maestro](LINGUACHAT-MASTER.md), comprobar main y la PR activa #140 en vivo; usar historial completo y la revisión exacta del candidato para revisión autorizada. No duplicar sus cambios leyendo solo main, crear nuevas ramas por defecto ni integrar sin aprobación. No se necesitan archivos del PC, cuentas de prueba, claves ni Claude Code. Actualizar el traspaso del maestro después de cada modificación.
 
 ## Preparar el entorno
 

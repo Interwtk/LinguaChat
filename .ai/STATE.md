@@ -1,6 +1,6 @@
-# STATE — where LinguaChat actually is
+# STATE — historical evidence and navigation
 
-> Start with [current status](../STATE.md) and [tasks](../TASKS.md). The earlier coordination notes below are historical.
+> Read [canonical master](../docs/project/LINGUACHAT-MASTER.md), [current status](../STATE.md) and [tasks](../TASKS.md). The code candidate is not main or production. All prose below is historical, not a claim or current product instruction; target is now English and Spanish and the manual UI locale control belongs only in Configuración. Do not restart automation. Current operational lock: [TASKS](TASKS.md).
 
 Updated after the A1–C2 Curriculum Foundry, final supervisor acceptance, release-candidate hardening, `LC-DOC-002`, `LC-PED-002`, `LC-OPS-021` (PR #100), `LC-I18N-006` (PR #108), the merged cloud/Auth coordination `LC-OPS-027` (PR #128), real public-client Auth `LC-AUTH-001` (PR #130), branded Auth email templates (PR #131) and the latest B1 evidence hardening (PR #133). A1 arcs 6–7 and the integrated A2–C2 auxiliary-language surface remain genuinely localized in es/pt/fr/it/de/ja/ar. A1–C2 remain closed.
 

@@ -1,43 +1,15 @@
-# LinguaChat · Codex
+# LinguaChat · instrucciones para todos los agentes
 
-Codex is the primary development agent. Work from the GitHub checkout. Read
-[CLAUDE.md](CLAUDE.md), [the master, §0](docs/project/LINGUACHAT-MASTER.md),
-[the development decision](MANUAL_CHATGPT_DEVELOPMENT.md) and the relevant
-`.ai/STATE.md`, `.ai/TASKS.md` and `.ai/HANDOFF.md` before changing code.
-Preserve the product, security, evidence and review rules in CLAUDE.md. Its
-Claude scheduler and automatic handoff describe a retired workflow. Do not run,
-restore or authenticate those workers. Paused YAML is a historical test fixture.
+**Start here:** [MAESTRO CANÓNICO](docs/project/LINGUACHAT-MASTER.md), [estado](STATE.md), [tareas](TASKS.md), [roadmap](ROADMAP.md), [lock](.ai/TASKS.md), [CLAUDE.md](CLAUDE.md) y [setup](docs/project/CODEX-CLOUD.md). The master contains the owner's current product intent, priorities, decision boundaries and mandatory handoff. Read live GitHub main and active PR/head before editing; do not confuse candidate, main, local patches and production. Read code/tests and the applicable curriculum contract to verify reality. Historical files and retired Claude automation are not directions.
 
 ## Working agreement
-
-- One writer and at most one IN_PROGRESS task. Check dependencies with
-  `.github/scripts/next-task.mjs`. Keep handoff and evidence with the change.
-  Use a short-lived branch and reviewed PR for normal functional work.
-  The owner's one-time migration to main grants no standing push permission.
-  Never rewrite public history or discard P3. Keep curriculum and translation PRs separate.
-- Lingua teaches. Chatto accompanies. Keep the four navigation destinations,
-  frozen Pre-A1, existing language/age behavior and closed A1–C2 gates.
-  Preserve the research, pedagogy and accessibility checks in CLAUDE.md.
-- Budget is zero. Use local or fake providers and synthetic accounts. No live AI,
-  paid services, production data, real email, payments, migrations, credentials,
-  service roles or direct database connections. Keep the public client limited
-  to authorized auth/cloud modules. The optional public-key verifier is dormant.
-  Do not turn on JWT, change protected settings or deploy without specific approval.
-- Keep `vercel.json` deploymentEnabled.main false until explicitly released.
-  Never commit private evaluations, personal details, reports with raw samples,
-  backups, generated output, environment files, tokens or local scratch files.
-  Stage explicit paths. Review the index before any authorized push.
+- Codex is the principal development agent. Ellie and subagents are paused while Codex works; no reactivation without the owner. One writer and at most one IN_PROGRESS task in .ai/TASKS.md. Check dependencies with `.github/scripts/next-task.mjs`. Read-only independent QA may review a pinned SHA without writing. Assign a permanent task ID, owner, base SHA, scope and evidence; stop on overlapping work or changed head. Resume existing #140 when appropriate; no new branches by default and no automatic merge, direct push of functional work or deploy without explicit owner approval. Never rewrite public history or discard P3.
+- **Every modification or partial block must update the master's current handoff (§8) and, if changed, STATE.md, TASKS.md and .ai/TASKS.md (the sole writer lock).** Keep proof with the change; record exact revision, environment, command results, skips, blockers and next executable action. Do not mark unmerged/unvalidated work done. Keep curriculum and translation work separate from security. Do not duplicate existing implementation or history. If interrupted, communicate a reproducible checkpoint.
+- Lingua teaches; Chatto accompanies. Preserve Hoy · Chats · Palabras · Tú, frozen Pre-A1, A1–C2 closed, age gate, research and accessibility. English and Spanish are the first target courses, optional interests and course-specific diagnosis/direct Pre-A1, adaptation by evidence. Device locale auto-detection, manual interface selector only in Configuración, preserve active course. Global locales are not beta priority.
+- Priority P0 security/privacy and legal; P1 English/Spanish curriculum, learning quality, personalization and multi-environment QA. P2 global interface expansion; P3 commercial/advanced audio/media. Read the master for exact criteria.
+- Budget zero. Use local/fake providers and synthetic accounts. No live AI, paid services, real email, payments, migrations, credentials, production data, service roles, direct database connections, JWT activation or feature release without specific approval. Keep public client limited to approved auth/cloud modules. Keep `vercel.json` deploymentEnabled.main false, and review branch lock while present. Never stage private evaluations, personal details, raw sample reports, backups, generated output, env files, tokens or scratch. Stage explicit paths and review before authorized publication.
+- Never restart Claude, scheduled workers or archived workflows. See [manual development decision](MANUAL_CHATGPT_DEVELOPMENT.md).
 
 ## Setup and proof
-
-Use [CODEX-CLOUD.md](docs/project/CODEX-CLOUD.md). Linux setup is
-`bash scripts/codex-setup.sh`. Run `bash scripts/codex-qa.sh` twice on the
-same unchanged revision after a fix. Run cycles sequentially. Some tests
-temporarily materialize archived workflow fixtures. Do not stage them.
-Retain each command's exit code and distinguish skips and unmeasured private sets.
-Inspect the diff, reproduce the problem, add a regression, and verify the real
-affected path with local providers. For UI verify mobile 390 px and desktop
-1440 px and affected themes, language direction and keyboard use.
-Report counts for check:all, build, compileall, pytest and focused checks in
-the PR's `## Evidence` section. Manual review is required. A green test does
-not authorize deployment, beta access or feature activation.
+Linux: `bash scripts/codex-setup.sh`. Run `bash scripts/codex-qa.sh` twice on the same unchanged final revision after fixes; run sequentially. Report exit codes, check:all, build, i18n, compileall, pytest and focused proof in the PR's `## Evidence` section. Temporary archived workflow fixtures are test-only. Do not stage them. Distinguish skips, unmeasured private sets, synthetic evidence and actual product/production validation.
+Inspect the diff, reproduce the problem, add a regression, verify the actual affected path with local providers. UI: 390px and 1440px, keyboard, themes, RTL where affected. Test different browsers/platforms/network and storage failures when available, separate real authorized QA from simulations. Never weaken QA to pass, silently relabel content or claim learning efficacy from CI. Human review and separately authorized release are required.

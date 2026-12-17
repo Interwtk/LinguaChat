@@ -1,6 +1,6 @@
-# HANDOFF — read this, then start
+# HANDOFF — canonical pointer
 
-> Start with [current status](../STATE.md) and [tasks](../TASKS.md). The earlier coordination notes below are historical.
+> Current handoff is exclusively [master §8](../docs/project/LINGUACHAT-MASTER.md) plus [STATE](../STATE.md) and [TASKS](../TASKS.md). Re-read live main/PR and [writer lock](TASKS.md). **Everything below is historical and must not be executed as directions.** LC-SEC-002 is the active review; LC-CLOUD-001 is blocked pending explicit approval. Ellie/subagents remain paused while Codex works.
 
 Current after the A1–C2 Curriculum Foundry, `LC-DOC-002`, `LC-PED-002`, `LC-OPS-021` (PR #100), `LC-I18N-006` (PR #108), merged cloud/Auth coordination `LC-OPS-027` (PR #128), merged real Auth `LC-AUTH-001` (PR #130), merged Auth email templates (PR #131), and merged B1 Arc 1 evidence hardening (PR #133). A1 arcs 6–7 and the integrated A2–C2 surface remain honestly localized in all seven implemented auxiliary locales. A1–C2 remain closed.
 

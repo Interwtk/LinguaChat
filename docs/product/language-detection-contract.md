@@ -1,6 +1,6 @@
 # LinguaChat — first-launch language detection contract
 
-Status: product contract, 2026-08-20.
+Status: owner-approved product direction reconciled 2026-12-17. See the [canonical master](../project/LINGUACHAT-MASTER.md). Some changes require an implementation task; this document is not implementation evidence.
 
 ## Goal
 
@@ -9,7 +9,7 @@ understand from the very first screen, before login/onboarding, without asking f
 location permission and without guessing a language from country alone.
 
 `user_language` governs UI/chrome, explanations, hints, corrections,
-interpretations and meanings. The target language is currently English.
+interpretations and meanings. The target language is initially English or Spanish, chosen independently before diagnosis. Spanish currently has English support; changing UI must not silently change course or progress. Preserve existing user_language compatibility while separating target, interface and supported explanation behavior.
 
 ## Source priority
 
@@ -20,8 +20,7 @@ language choice:
 2. the ordered device/browser preferred-language list;
 3. the first supported base-language match from that list;
 4. English as the final safe fallback;
-5. always expose a language switcher before/inside login/onboarding so the learner
-   can override the automatic choice immediately.
+5. expose the manual interface language switcher **only in Configuración (Tú)**. Do not add or retain a selector in login/onboarding; course selection and direct Pre-A1/diagnostic are separate. Preserve current course and support honesty.
 
 On web/PWA, use `navigator.languages` (BCP 47 order) and `navigator.language` as a
 fallback. Server-rendered or request-time negotiation may use `Accept-Language` as
@@ -99,6 +98,7 @@ A dedicated implementation task must prove at minimum:
   support claim;
 - regional fallback (`pt-BR` -> base `pt`) only when the base locale is supported;
 - persisted manual choice overrides later browser/device preference changes;
+- selector appears only in Configuración; login/entry has automatic locale without a manual interface selector; choosing UI locale never changes active course, saved level, learner evidence or target text; unsupported explanations are not misrepresented;
 - no raw keys, layout overflow or mixed auxiliary language at 390px and 1440px.
 
 ## External basis

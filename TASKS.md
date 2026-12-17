@@ -1,5 +1,19 @@
-# Trabajo para 1.0
+# Plan de trabajo 1.0 · prioridades vigentes 17-12-2026
+El [maestro](docs/project/LINGUACHAT-MASTER.md) es el contrato, [.ai/TASKS.md](.ai/TASKS.md) es el **único lock/cola de escritor**, [STATE](STATE.md) describe evidencia y [ROADMAP](ROADMAP.md) fases. Estas prioridades son backlog, no claims simultáneos. No comenzar trabajo en otro ref sin comprobar la cabeza activa ni duplicar. Actualizar maestro en cada modificación. Codex retoma; Ellie/subagentes pausados hasta orden del propietario.
 
+| Prioridad / bloque | Siguiente acción comprobable | Criterio / límite |
+|---|---|---|
+| P0 LC-SEC-002 (existente, revisar #140) | Releer SHAs y diff, conservar G1–G6 y QA; reproducir fallos pendientes en entorno local/sintético; cerrar brechas demostrables, incluidos datos históricos sin muestras | Revisión humana y 2 ciclos exactos; real firma/sesión/RLS/distribución/Auth solo con autorización; no merge/deploy/flags |
+| P0 legal y privacidad | Inventario y revisión de docs/legal y docs/business existentes contra código, matriz país/mercado, evidencia oficial y checklist de operador, edad, derechos, retención/exportación/supresión, procesadores | Documentar huecos y decisiones; revisión profesional, no afirmar aprobación/cobrar |
+| P1 currículo ES/EN | Leer registro y contratos/arcos; corregir D2 y otros defectos de inglés; completar español A1 incrementalmente, revisar inglés existente y avanzar A2–C2 de ambos | Cada arco con objetivos comunicativos, evaluación natural/adversarial, ayudas, replay, recuerdo y transferencia, revisión docente/nativa; gates cerrados |
+| P1 aprendizaje y personalización | Validar course-first, skip directo Pre-A1, intereses opcionales, adaptación por capacidad, modalidad y resultado independiente, separación de datos, corregir problemas sin motor paralelo | Prueba de ambos objetivos, acumulación longitudinal, transferencia, incertidumbre y casos nuevos; eficacia humana pendiente de piloto |
+| P1 QA multientorno | Después del bloque de seguridad, ampliar a Linux/Cloud, Chromium/Firefox/WebKit según disponibilidad, móvil/escritorio, teclado/RTL/temas, offline/red lenta/storage, A/B y rollback | Enumerar entornos realmente ejecutados, resultados y fallos; cuentas reales/equipos físicos cuando autorizados, 2 ciclos funcionales sobre SHA final |
+| P2 global | Revisar implementaciones de detección/persistencia y selector solo Configuración, no tocar curso activo; auditar parches turco/chino antes de retomar | Inglés/español beta sin regresión; ningún locale falso; no avanzar expansión antes de P0/P1 |
+| P3 producto/comercial | Investigación costo cero correo/audio, premium regional, soporte, infra y futuras llamadas/voz | Propuestas comprobables, pagos/IA remota/live multimedia apagados; consentimiento y aprobación independiente |
+
+Si P0 exige un permiso específico, registrar el bloqueo, avance seguro permitido y decisión del propietario; no improvisar entorno real ni congelar trabajos independientes autorizados. Asignar el siguiente ID libre sin duplicar uno histórico al reclamar una tarea, no editar simultáneamente el repositorio.
+ 
+## Registro de trabajo anterior de #140 (evidencia de candidato)
 ## En revisión
 
 - [ ] LC-SEC-002 · Codex · [PR #140](https://github.com/Interwtk/LinguaChat/pull/140). Verificar los dos ciclos sobre el mismo commit, revisar el diff y obtener revisión humana. Registrar los enlaces en la PR sin cambiar el commit probado.

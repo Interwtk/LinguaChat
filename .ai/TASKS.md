@@ -1,12 +1,11 @@
 # TASKS — the queue
 
-One task, one owner, one branch, one PR. Ids are PERMANENT: never renumber or reuse.
+One task, one owner, one active review/ref. Read the [canonical master](../docs/project/LINGUACHAT-MASTER.md) and [ordered plan](../TASKS.md); this is the single writer lock. Ids are PERMANENT: never renumber or reuse.
 Move a whole task block between sections when its state changes.
 
 ## Ownership, so two agents cannot collide
 
-Use one reviewed PR and record its owner and branch here. Never write directly
-to main to claim work. Resume an existing branch/PR instead of duplicating it.
+Reuse an existing reviewed PR and record its owner and ref here. Do not create a new branch by default or write functional changes to main without specific owner approval. Check live SHA and stop if another writer is active. Ellie and subagents are paused until owner reactivation. Record each change in master §8. Do not reactivate archived automation.
 
 ---
 
@@ -21,7 +20,7 @@ to main to claim work. Resume an existing branch/PR instead of duplicating it.
 
 ## TODO — ordered; take the first unclaimed one you are allowed to do
 
-_(none — the queue is open)_
+_(No new claim while LC-SEC-002 remains in review. Next work is ordered in ../TASKS.md; claim one approved task only after handoff, preserving permanent IDs.)_
 
 ## BLOCKED
 

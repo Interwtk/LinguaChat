@@ -1,7 +1,8 @@
-# LinguaChat 1.0
-
-Fuente canónica en main. Prioridad inmediata de [seguridad y privacidad](SECURITY.md). Las pruebas automatizadas se separan de validación humana, datos reales y permisos de lanzamiento. Ver [estado](STATE.md) y [trabajo pendiente](TASKS.md).
-
+# LinguaChat 1.0 — hoja de ruta vigente 17-12-2026
+[Maestro canónico](docs/project/LINGUACHAT-MASTER.md) · [Estado](STATE.md) · [Prioridades ejecutables](TASKS.md).
+Orden de ejecución acordado para beta: **P0 seguridad/privacidad y legal; P1 currículo inglés/español, personalización de IA y QA multientorno; P2 global; P3 comercial y funciones avanzadas.** Calidad pedagógica y seguridad tienen prioridad sobre volumen de cambios; completar tanto currículo de inglés/español como sea posible sin reescribir arcos existentes, certificar resultados no medidos ni abrir niveles. Prioridad global de interfaz menor, salvo regresión de beta. Protección infantil antes de abrir a menores. El desarrollo no se detiene por un permiso ajeno a trabajo local autorizado.
+Las fases siguientes son trazabilidad del candidato #140, no código integrado en main. Reconciliar SHA actual y revisar evidencia. Ver seguridad en [#140](https://github.com/Interwtk/LinguaChat/blob/3487470/SECURITY.md) o en SECURITY.md si ya existe en la revisión.
+## Fases y criterios técnicos previamente registrados
 | Fase | Estado de partida y avance | Evidencia que falta para cerrarla |
 |---|---|---|
 | 0 · Continuidad | Base consolidada en GitHub, entorno Cloud disponible y cola histórica reconciliada en la PR | Revisión humana, integración y repetir el ciclo desde el entorno publicado |
