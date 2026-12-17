@@ -9,7 +9,7 @@
  * so neither defect could show there. A1 stays closed.
  */
 import assert from 'node:assert/strict'
-import { evaluateFree, numberWords } from '../src/learning/engine/responseEvaluation.js'
+import { evaluateFree, numberWords, writtenIntent } from '../src/learning/engine/responseEvaluation.js'
 
 const episodes = new Map()
 const collect = (module) => { for (const value of Object.values(module)) for (const e of (Array.isArray(value) ? value : [value])) if (e?.id && Array.isArray(e.steps)) episodes.set(e.id, e) }
@@ -25,12 +25,8 @@ const ctxOf = (step) => ({
   abilityForm: step.abilityForm, arrangeStage: step.arrangeStage, canDoId: step.canDoId, name: 'Ana', partner: 'Maya',
 })
 
-/*
- * Known and open, each with its reason. The check fails if one is fixed and still
- * listed, so the list can only shrink. D2's fix changes the generated curriculum
- * skeleton, which the product guarantees protect against main: it waits for the owner.
- */
-const KNOWN_OPEN = { 'see_you_on_friday:2': 'D2: evalKind ask_wellbeing for "How are you?"; fixing it edits a protected generated file' }
+// Verify the same effective rubric used by keyboard and button submission.
+const KNOWN_OPEN = {}
 
 let models = 0
 for (const ep of episodes.values()) {
@@ -39,7 +35,7 @@ for (const ep of episodes.values()) {
     models++
     const key = `${ep.id}:${i}`
     check(`${key} accepts its own model`, () => {
-      const verdict = evaluateFree(step.evalKind, resolve(step.suggestionEn), { ...ctxOf(step), canDoId: ep.canDoId })
+      const verdict = evaluateFree(writtenIntent(step), resolve(step.suggestionEn), { ...ctxOf(step), canDoId: ep.canDoId })
       if (KNOWN_OPEN[key]) assert.equal(verdict.completedObjective, false, `${key} is fixed: remove it from KNOWN_OPEN`)
       else assert.ok(verdict.completedObjective, `${key} rejects "${step.suggestionEn}" (${verdict.errorType})`)
     })
@@ -76,6 +72,30 @@ check('the wellbeing step accepts its own answer and its variants', () => {
   for (const text of ['I’m good, thanks.', 'Good, thanks!', 'Fine, thanks.', "I'm fine, thank you."]) {
     assert.ok(evaluateFree('answer_wellbeing', text, { independent: true }).completedObjective, text)
   }
+})
+check('a question is still required unless all role-play cues support answering', () => {
+  const step = episodes.get('see_you_on_friday').steps[2]
+  assert.equal(writtenIntent(step), 'answer_wellbeing')
+  assert.equal(evaluateFree('ask_wellbeing', 'I am good, thanks.').completedObjective, false)
+  for (const change of [{ itemIds: [] }, { format: 'recall' }, { promptEn: 'Hi!' }, { suggestionEn: 'How are you?' }]) {
+    assert.equal(writtenIntent({ ...step, evalKind: 'ask_wellbeing', ...change }), 'ask_wellbeing')
+  }
+})
+
+for (const [kind, right, wrong] of [
+  ['state_life_fact', ["I'm a doctor.", 'I’m a nurse.', 'I am an engineer.', "I'm retired.", "I don't work.", 'I am studying.'], ['I am a book.', 'He is a doctor.']],
+  ['introduce_person', ['This is Ana.', 'This is my friend Alex.', 'Meet María.', 'Here is Max.'], ['This is a book.', 'This is the station.', 'Here is a pen.', 'This is.']],
+  ['state_person_fact', ['Mia is my classmate.', 'Ben is my classmate.', 'Ana is a student.'], ['He is.', 'I am a student.', 'It is my friend.']],
+  ['ask_location', ["Where’s Lima?", 'Where is the station?', 'Excuse me, where are the keys?'], ['Where are you from?', 'Where is Mia from?', 'Excuse me, where is?', 'Where is the?']],
+]) {
+  for (const [expected, examples] of [[true, right], [false, wrong]]) for (const text of examples) {
+    check(kind, () => assert.equal(evaluateFree(kind, text, { independent: true }).completedObjective, expected, text))
+  }
+}
+check('feedback does not echo common literal translations as model English', () => {
+  assert.equal(evaluateFree('state_life_fact', 'I work in home.').naturalVersion, 'I work at home.')
+  assert.equal(evaluateFree('state_life_fact', 'I study in the university.').naturalVersion, 'I study at university.')
+  assert.equal(evaluateFree('ask_life_fact', 'Do you work in home?').naturalVersion, 'Do you work at home?')
 })
 assert.ok(models >= 50, `measured ${models} model answers`)
 console.log(`check-a1-model-answers: ${passed} passed, 0 failed (${models} model answers, ${Object.keys(KNOWN_OPEN).length} known and open: ${Object.keys(KNOWN_OPEN).join(', ')})`)

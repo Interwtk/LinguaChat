@@ -750,7 +750,11 @@ export function evaluateIdentifyThing(text, { independent = false, targetThing =
 
 /* ================= A1: present tense, yo and tú (closed level) ================= */
 
-const LIFE_VERB = /\b(trabajo|estudio)\b/
+// Bound "trabajo"/"estudio" to a first-person construction, avoiding the
+// nouns in phrases such as "mi trabajo" and "el estudio".
+const LIFE_VERB = /^(?:(?:ahora|actualmente|pues|si|tambien) )?(?:yo )?(?:no )?(?:trabajo|estudio)\b/
+const PROGRESSIVE_LIFE = /^(?:yo )?estoy (?:trabajando|estudiando)\b/
+const RETIRED = /^(?:yo )?(?:estoy|soy) (?:jubilado|jubilada|retirado|retirada)$/
 const LIFE_INFINITIVE = /^(yo )?(trabajar|estudiar|vivir)\b/
 const PROFESSION = /\b(profesor|profesora|medico|medica|doctor|doctora|enfermero|enfermera|ingeniero|ingeniera|estudiante|camarero|camarera|cocinero|cocinera|abogado|abogada)\b/
 
@@ -761,11 +765,15 @@ export function evaluateSayLife(text, { independent = false } = {}) {
   if (!f) return empty(r)
   if (LIFE_INFINITIVE.test(f)) return miss(r, 'es_infinitive_verb')
   if (/^(yo )?(trabaja|estudia|trabajas|estudias)\b/.test(f)) return miss(r, 'es_conjugation_yo')
-  if (/^(yo )?(soy|estoy) (trabajo|estudio|trabajando|estudiando)\b/.test(f) && !/^estoy (trabajando|estudiando)\b/.test(f)) return miss(r, 'es_ser_plus_verb')
-  if (/^(yo )?soy (un|una) /.test(f) && PROFESSION.test(f)) { r.naturalVersion = 'Soy profesora.'; return miss(r, 'es_profession_article') }
+  if (/^(yo )?(soy|estoy) (trabajo|estudio|trabajando|estudiando)\b/.test(f) && !PROGRESSIVE_LIFE.test(f)) return miss(r, 'es_ser_plus_verb')
+  if (/^(yo )?soy (un|una) /.test(f) && PROFESSION.test(f)) {
+    const job = f.match(PROFESSION)[0]
+    r.naturalVersion = 'Soy ' + ({ medico: 'médico', medica: 'médica' }[job] || job) + '.'
+    return miss(r, 'es_profession_article')
+  }
   const mismatch = articleMismatch(f)
   if (mismatch) return miss(r, mismatch.type)
-  if (LIFE_VERB.test(f) || /^(yo )?soy\b/.test(f) && PROFESSION.test(f) || /^estoy (trabajando|estudiando)\b/.test(f)) {
+  if (LIFE_VERB.test(f) || /^(yo )?soy\b/.test(f) && PROFESSION.test(f) || PROGRESSIVE_LIFE.test(f) || RETIRED.test(f)) {
     return words(f).length <= 9 ? ok(r, text, { praise: 'es.praise.good', variant: !/^trabajo en una oficina$/.test(f) }) : notEvaluable(r)
   }
   if (looksEnglish(f)) return miss(r, 'es_english_reply')
@@ -810,8 +818,8 @@ export function evaluateAskLive(text, { independent = false } = {}) {
   if (!f) return empty(r)
   if (/\bdonde (tu )?vivir\b/.test(f)) return miss(r, 'es_infinitive_verb')
   if (/\bdonde (yo )?vivo\b/.test(f)) return miss(r, 'es_conjugation_tu')
-  if (/\bdonde (estas )?(tu )?viviendo\b/.test(f)) return ok(r, text, { praise: 'es.praise.ask_like', variant: true, accents: ['dónde'] })
-  if (/^(y )?(tu )?donde (vives|vive|vivis)( tu| usted)?( ahora)?$/.test(f) || /^(tu )?(vives|vive) (aqui|en [a-zñ]+)$/.test(f)) {
+  if (/\bdonde (estas (tu )?|esta (usted )?|estan )viviendo\b/.test(f)) return ok(r, text, { praise: 'es.praise.ask_like', variant: true, accents: ['dónde'] })
+  if (/^(y )?(tu )?donde (vives|vive|vivis)( tu| usted| vos)?( ahora)?$/.test(f) || /^(tu )?(vives|vive) (aqui|en [a-zñ]+)$/.test(f)) {
     return ok(r, text, { praise: 'es.praise.ask_like', variant: !/^donde vives$/.test(f), accents: ['dónde', 'aquí'] })
   }
   if (looksEnglish(f)) return miss(r, 'es_english_reply')
@@ -841,11 +849,13 @@ export function evaluateSayTime(text, { independent = false } = {}) {
   const f = fold(text)
   r.naturalVersion = 'Me levanto a las siete.'
   if (!f) return empty(r)
-  if (/\ba las una\b/.test(f)) { r.naturalVersion = 'A la una.'; return miss(r, 'es_hour_una') }
+  if (/\ba las (una|0?1)\b/.test(f)) { r.naturalVersion = 'A la una.'; return miss(r, 'es_hour_una') }
   if (/\ben las \w+/.test(f)) return miss(r, 'es_hour_prep')
   if (/\ba (siete|ocho|nueve|diez|once|doce|dos|tres|cuatro|cinco|seis|\d{1,2})\b/.test(f) && !/\ba las\b/.test(f)) return miss(r, 'es_hour_article')
   if (/\b(siete|ocho|nueve|diez|once|doce|dos|tres|cuatro|cinco|seis) en punto\b/.test(f) && !HOUR.test(f)) return miss(r, 'es_hour_article')
   if (/^(yo )?levanto\b/.test(f)) return miss(r, 'es_missing_me')
+  if (/\ba las (?:0+|2[4-9]|[3-9]\d|\d{3,})\b/.test(f) || /:\d{2}/.test(text) && !/^\D*\d{1,2}:[0-5]\d(?:\D|$)/.test(text)) return notEvaluable(r)
+  if (/\ba la 0?1\b/.test(f)) return ok(r, text, { praise: 'es.praise.good', variant: true })
   if (HOUR.test(f)) return words(f).length <= 10 ? ok(r, text, { praise: 'es.praise.good', variant: !/^me levanto a las siete$/.test(f) }) : notEvaluable(r)
   if (looksEnglish(f)) return miss(r, 'es_english_reply')
   return notEvaluable(r)

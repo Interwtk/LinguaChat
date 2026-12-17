@@ -423,12 +423,13 @@ function SetupChoice() {
   const [failed, setFailed] = useState(false)
 
   function proceed(recommended) {
-    if (!access.valid() || !updateTutorPreferences({ interests: chosen }) || !access.valid()) {
-      setFailed(true)
+    if (!access.valid()) return setFailed(true)
+    if (recommended) {
+      setFailed(!applyRecommendedSetup(chosen, access))
       return
     }
-    if (recommended) setFailed(!applyRecommendedSetup())
-    else setAuthStep('tutor-personality')
+    if (!updateTutorPreferences({ interests: chosen }) || !access.valid()) return setFailed(true)
+    setAuthStep('tutor-personality')
   }
 
   return (

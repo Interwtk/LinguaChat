@@ -285,7 +285,7 @@ function AppShell() {
    */
   const inConversation = view === 'practice' && activeCourse !== 'es'
   const isCall = view === 'call' || view === 'video'
-  const panelKind = focusMode || activeCourse === 'es' ? null : contextPanelFor(view)
+  const panelKind = focusMode ? null : contextPanelFor(view)
 
   const screens = (
     <>
@@ -362,7 +362,7 @@ function AppShell() {
         </main>
 
         {/* RIGHT: whatever this route's context actually is — or nothing */}
-        {panelKind && (
+        {panelKind && activeCourse !== 'es' && (
           <aside style={{
             width: 320, flexShrink: 0,
             borderInlineStart: '1px solid var(--border)',

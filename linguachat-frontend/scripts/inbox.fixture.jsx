@@ -81,7 +81,12 @@ async function run() {
     },
     setAuthStep: step => { learner.authStep = step; root.render(<SetupFlow />) },
     updateTutorPreferences: data => { saved = data; return true },
-    applyRecommendedSetup: () => { next = true; return true },
+    applyRecommendedSetup: (interests, access) => {
+      check(access.valid(), 'recommended')
+      saved = { interests }
+      next = true
+      return true
+    },
   })
   root.render(<SetupFlow />)
   await wait()

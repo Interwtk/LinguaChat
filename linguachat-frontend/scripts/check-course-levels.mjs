@@ -320,6 +320,21 @@ check('two accounts share nothing: each model holds only its own ids', () => {
   assert.deepEqual(Object.keys(accountB.languageItems), [])
 })
 
+for (const [kind, yes, no] of [
+  ['es_a1_say_life', ['Yo estoy estudiando.', 'Estoy jubilada.', 'Yo soy jubilado.', 'Ahora estudio en casa.', 'Yo no trabajo.'], ['Mi trabajo.', 'El estudio.', 'Soy trabajo.']],
+  ['es_a1_ask_live', ['¿Dónde vivís vos?', '¿Dónde está viviendo usted?', '¿Dónde estás viviendo?'], ['¿Dónde viviendo?', '¿Dónde tú viviendo?']],
+  ['es_a1_say_time', ['A la 1.', 'A las 14:30.', 'A la una y media.', 'A las 07:15.'], ['A las 99.', 'A las 00.', 'A las 25:30.', 'A las 1.', 'A las 12:75.']],
+]) {
+  for (const [expected, cases] of [[true, yes], [false, no]]) for (const input of cases) {
+    check('Spanish writing ' + kind + ' ' + input, () => {
+      const answer = evaluateSpanish(kind, input, { independent: true })
+      assert.equal(answer.completedObjective, expected)
+    })
+  }
+}
+check('feedback keeps the occupation supplied by the learner', () => {
+  assert.equal(evaluateSpanish('es_a1_say_life', 'Soy un médico.').naturalVersion, 'Soy médico.')
+})
 if (failures.length) {
   console.error(`check-course-levels: ${passed} passed, ${failures.length} FAILED`)
   for (const f of failures) console.error('  FAIL ' + f)

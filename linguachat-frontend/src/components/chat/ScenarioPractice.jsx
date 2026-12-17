@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { captureLearnerAccess } from '../../auth/localLease.js'
+import { currentLease, validLocalLease } from '../../auth/localLease.js'
 import { useApp } from '../../context/AppContext'
 import { LinguaAvatar } from '../ui/LinguaAvatar'
 import { ListeningTurn } from './ListeningTurn.jsx'
@@ -20,7 +20,9 @@ const lineId = (() => { let n = 0; return (prefix) => `${prefix}-${++n}` })()
 
 export function ScenarioPractice({ courseId = 'en', targetLanguage = 'en', onExit }) {
   const { t, nativeLanguageInfo, interfaceLanguageInfo, sessionId } = useApp()
-  const [access] = useState(() => captureLearnerAccess())
+  // Only compare the session generation. Guided scenarios keep no learner data.
+  const [lease] = useState(() => currentLease())
+  const current = () => validLocalLease(undefined, lease)
   const turn = useRef(0)
   const [list, setList] = useState(null)
   const [active, setActive] = useState(null)
@@ -50,7 +52,7 @@ export function ScenarioPractice({ courseId = 'en', targetLanguage = 'en', onExi
   }
 
   async function submit(text) {
-    if (!text || sending || !state || state.done || !access.valid()) return
+    if (!text || sending || !state || state.done || !current()) return
     const ticket = ++turn.current
     setLines(list => [...list, { id: lineId('u'), role: 'user', text }])
     setDraft(''); setSending(true)
@@ -61,7 +63,7 @@ export function ScenarioPractice({ courseId = 'en', targetLanguage = 'en', onExi
       scenario: { id: state.id, step: state.step, attempt: state.attempt },
       assistance: assisted ? 'suggestion_sent' : 'none',
     })
-    if (ticket !== turn.current || !access.valid()) return
+    if (ticket !== turn.current || !current()) return
     setAssisted(false); setSending(false)
     if (reply.scenario) setState(reply.scenario)
     setLines(list => [...list, {
@@ -72,7 +74,7 @@ export function ScenarioPractice({ courseId = 'en', targetLanguage = 'en', onExi
     }])
   }
 
-  if (!access.valid()) return null
+  if (!current()) return null
   const header = (
     <div className="rounded-2xl px-4 py-3 mb-4 flex items-center justify-between gap-3" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
       <div style={{ minWidth: 0 }}>

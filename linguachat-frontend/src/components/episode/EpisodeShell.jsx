@@ -6,7 +6,7 @@ import { SEED_VOCAB_BY_ID } from '../../data/vocabulary'
 import { getLocalizedMeaning } from '../../services/learningContent'
 import { loadEpisodeContent, EpisodeContentError } from '../../learning/curriculum/episodeContent.js'
 import { ScreenFallback, ScreenError, useLazyContent } from '../ui/LazyBoundary'
-import { evaluateFree, shouldEscalate, isDeclineReply } from '../../learning/engine/responseEvaluation.js'
+import { writtenIntent, evaluateFree, shouldEscalate, isDeclineReply } from '../../learning/engine/responseEvaluation.js'
 import { selectCompatibleContext, otherNeutral, asSubjectValue, thingById, withArticle, countedThing } from '../../learning/engine/semanticContext.js'
 import { evaluateEpisodeResponse } from '../../learning/engine/hybridEvaluation.js'
 import { createSubmissionGuard } from '../../learning/engine/submitGuard.js'
@@ -539,7 +539,8 @@ function EpisodeRunner({ episode, episodeId, onComplete = null, interestId = nul
     if (stored.length) saveLearnerModel(modelRef.current)
   }
 
-  async function submitFree(evalKind, itemIds, { fromSuggestion } = {}) {
+  async function submitFree(requestedKind, itemIds, { fromSuggestion } = {}) {
+    const evalKind = runtime ? requestedKind : writtenIntent(step) || requestedKind
     const text = reply
     if (!text.trim()) return
     const token = guardRef.current.begin()

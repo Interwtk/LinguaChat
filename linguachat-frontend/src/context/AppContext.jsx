@@ -815,14 +815,13 @@ export function AppProvider({ children }) {
 
   // Recommended setup must keep the same lease across preference save,
   // onboarding commit and deferred React publications.
-  const applyRecommendedSetup = useCallback(() => {
-    const access = captureLearnerAccess()
+  const applyRecommendedSetup = useCallback((interests, access = captureLearnerAccess()) => {
     let durable
     try {
       if (!access.valid()) throw new Error('Stale recommended setup')
-      durable = updateTutorPreferencesDurably(current => ({
-        ...DEFAULT_TUTOR_PREFERENCES, interests: current.interests,
-      }), { access })
+      durable = Array.isArray(interests)
+        ? updateTutorPreferencesDurably({ ...DEFAULT_TUTOR_PREFERENCES, interests }, { access })
+        : updateTutorPreferencesDurably(DEFAULT_TUTOR_PREFERENCES, { access })
       if (!access.valid()) throw new Error('Stale recommended setup')
     } catch {
       setTutorPreferenceSaveFailed(prev => access.valid() ? true : prev)

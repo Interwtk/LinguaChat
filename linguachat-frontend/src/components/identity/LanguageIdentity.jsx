@@ -107,7 +107,7 @@ export function LanguageIdentity() {
     resetLocalProgress,
     nativeLanguageInfo,
     interfaceLanguageInfo,
-    targetLanguage, activeCourse,
+    targetLanguage,
     activeCourse,
     setNativeLanguage,
     darkMode,
