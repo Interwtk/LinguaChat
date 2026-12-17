@@ -33,10 +33,15 @@ export function exportLearnerData(access, { now = Date.now(), accountId = null }
   try {
     for (const key of [...access.keys()].sort()) {
       // The pass confers access. Erase it on reset, never package it for sharing.
-      if (key === 'lc2-premium-pass') continue
+      if (['lc2-premium-pass', 'lc2-user', 'lc2-auth'].includes(key)) continue
       const raw = access.getItem(key)
       if (raw == null) return null
-      data[key] = parse(raw)
+      const value = parse(raw)
+      if (key === 'lc2-profile') {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+        delete value.email
+      }
+      data[key] = value
     }
   } catch { return null }
   if (!access.valid()) return null

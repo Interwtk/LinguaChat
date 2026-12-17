@@ -19,6 +19,14 @@ Usar el canal privado de seguridad del repositorio si está habilitado o un cana
 - Con envío de token habilitado, el navegador limita las solicitudes a cuatro rutas de /api del mismo origen. Los dos intentos rechazan redirecciones y credenciales ambientales. El cambio de cuenta invalida resultados en tránsito, incluso al terminar de leer JSON. Un 401 admite como máximo una renovación compartida y un reintento.
 - Ambos puntos FastAPI limitan el cuerpo recibido de POST, PUT y PATCH a 256 KiB antes de procesar JSON. Un 422 devuelve un código estable. Las respuestas usan no-store, nosniff, no-referrer y DENY. En el servidor de desarrollo, CORS solo acepta orígenes locales determinados y orígenes HTTPS explícitos sin cookies. CORS no decide permisos. La PR declara CSP y HSTS en vercel.json. Verificar las cabeceras efectivas del dominio y su proxy antes de habilitar usuarios.
 
+## Datos visibles en un navegador compartido
+
+- El proveedor conserva la sesión necesaria para entrar. La aplicación toma la identidad del evento de Auth y deja de crear la copia adicional de usuario en `lc2-user`. Se omite el correo en nuevas escrituras del perfil de aprendizaje y en su exportación. Los respaldos y perfiles antiguos no se purgan. Los pases se excluyen del archivo descargable. El progreso y las conversaciones de ese archivo siguen siendo privados.
+- Las claves de almacenamiento por titular evitan lecturas cruzadas en la interfaz. Un usuario con acceso al mismo perfil del navegador puede inspeccionar el almacenamiento del origen en DevTools, incluidas copias persistentes. Para equipos compartidos usar perfiles del navegador separados. No habilitar un uso compartido de alta confianza hasta validar una sesión de servidor y una política de almacenamiento y borrado que preserve el progreso.
+- El build rechaza archivos de credenciales conocidos, mapas de código y valores privados reconocidos en el entorno de compilación, incluidas codificaciones comunes. Los errores de esta comprobación omiten contenido y rutas. Limitar los secretos al servidor aunque exista el filtro. El filtro no reconoce toda transformación o credencial arbitraria.
+- En el adaptador público, un identificador enviado sin identidad verificada no permite recuperar, guardar ni borrar memoria compartida. La conversación puede utilizar las líneas recientes incluidas en la petición. El cliente envía hasta ocho turnos con campos acotados y opciones de enseñanza seleccionadas. Tanto el mensaje escrito como su historial pueden contener texto personal. No usar clientes reales en QA.
+- Las respuestas de conversación pertenecen a la cuenta y al curso que iniciaron la petición. El diagnóstico nuevo conserva recuentos y orientación para practicar. Los textos del ejercicio inicial español se evalúan en el navegador y se descartan al salir.
+
 ## Autorización y bloqueos
 
 | Control | Evidencia y condición para avanzar |

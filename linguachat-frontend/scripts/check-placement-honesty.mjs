@@ -27,7 +27,7 @@ import { dirname, resolve } from 'node:path'
 import { SAMPLE_SIZE, nextSpanishQuestion, spanishQuestions, spanishResult } from '../src/services/spanishPlacement.js'
 import { getCourse } from '../src/learning/courses/registry.js'
 import { isValidPlacementResult } from '../src/auth/setupCheckpoint.js'
-import { calculatePlacementResult } from '../src/services/placement.js'
+import { calculatePlacementResult, getInitialPlacementState, getNextQuestion, evaluateAnswer, shouldFinishPlacement } from '../src/services/placement.js'
 import {
   PRE_A1, A1, A2, B1, B2, C1, C2, LEVEL_IDS, playableLevelId, labelKeyOfLevel, isLevelAvailable,
   availableLevelIds, episodesOfLevel, getLevel,
@@ -47,6 +47,37 @@ function answers(level, pattern) {
 }
 
 async function main() {
+  let paths = 0
+  const walk = state => {
+    const count = state.answers.length
+    assert.ok(count <= state.maxQuestions)
+    if (shouldFinishPlacement(state)) {
+      assert.ok(count >= state.minQuestions)
+      const result = calculatePlacementResult(state, 'es')
+      assert.ok(isValidPlacementResult(result))
+      assert.equal(result.sampleSize, count)
+      assert.equal(result.correctCount, state.answers.filter(a => a.isCorrect).length)
+      assert.equal(result.currentCourseLevelId, PRE_A1)
+      assert.equal(result.courseId, 'en')
+      assert.ok(!('answers' in result))
+      paths++
+      return
+    }
+    const q = getNextQuestion(state)
+    assert.ok(q && !state.answers.some(a => a.questionId === q.id))
+    assert.equal(q.options.filter(o => o.id === q.correctOptionId).length, 1)
+    for (const right of [false, true]) {
+      const choice = q.options.find(o => (o.id === q.correctOptionId) === right)
+      const { nextState } = evaluateAnswer(q, choice.id, state)
+      assert.equal(nextState.answers.length, count + 1)
+      assert.equal(nextState.answers.at(-1).isCorrect, right)
+      walk(nextState)
+    }
+  }
+  walk(getInitialPlacementState('A2'))
+  assert.ok(paths >= 64)
+  console.log('English written placement: ' + paths + ' distinct right/wrong paths')
+  ok()
   const start = calculatePlacementResult({ answers: answers('A1', Array(6).fill(false)) }, 'en')
   assert.equal(start.level, 'Pre-A1')
   assert.equal(start.correctCount, 0)

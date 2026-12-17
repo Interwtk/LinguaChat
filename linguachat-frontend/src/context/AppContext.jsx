@@ -121,7 +121,9 @@ function storedOnboardingComplete() {
 function providerUser(user) {
   if (!user) return null
   const email = String(user.email || '')
-  const name = String(user.user_metadata?.display_name || email.split('@')[0] || '').trim()
+  // A login identifier is never a name for a lesson.
+  const display = String(user.user_metadata?.display_name || '').trim()
+  const name = display.includes('@') ? '' : display
   return { id: user.id, name, email, ageDeclared: user.user_metadata?.age_declaration === '18_plus' }
 }
 
@@ -200,12 +202,7 @@ export function AppProvider({ children }) {
   const interfaceLanguageInfo = languagePreferences.interfaceLanguage
   const targetLanguage = languagePreferences.targetLanguage
 
-  const [authUser, setAuthUser] = useState(() => {
-    try {
-      const s = localStorage.getItem('lc2-user')
-      return s ? JSON.parse(s) : null
-    } catch { return null }
-  })
+  const [authUser, setAuthUser] = useState(null)
 
   const [darkMode, setDarkMode] = useState(() => {
     try { return localStorage.getItem('lc2-dark') === 'true' } catch { return false }
@@ -353,11 +350,11 @@ export function AppProvider({ children }) {
       ...previous,
       ...restoredProfile,
       name: user?.name || previous.name,
-      email: user?.email || previous.email,
+      email: user?.email || '',
     }))
     try {
       localStorage.removeItem('lc2-auth')
-      localStorage.setItem('lc2-user', JSON.stringify(user))
+      localStorage.removeItem('lc2-user')
     } catch {}
 
     const action = currentAuthAction()
@@ -1322,8 +1319,8 @@ export function AppProvider({ children }) {
       if (!access.valid()) return false
       const stored = raw === null ? profile : JSON.parse(raw)
       if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return false
-      const next = { ...profile, ...stored, ...updates }
-      const serialized = JSON.stringify(next)
+      const next = { ...profile, ...stored, ...updates, email: profile.email }
+      const serialized = JSON.stringify({ ...next, email: undefined })
       if (!access.valid() || access.setItem('lc2-profile', serialized) === false
         || !access.valid() || access.getItem('lc2-profile') !== serialized
         || !access.valid()) return false

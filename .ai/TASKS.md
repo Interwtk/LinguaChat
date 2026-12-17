@@ -16,7 +16,7 @@ to main to claim work. Resume an existing branch/PR instead of duplicating it.
   owner:  Codex
   branch: codex/security-boundaries-1
   PR:     #140
-  scope:  synthetic security regressions, privacy and gated release evidence
+  scope:  browser privacy, course-scoped written setup, runtime feedback and gated release evidence
   done:   reviewed PR, two clean cycles on the same revision and no production changes
 
 ## TODO — ordered; take the first unclaimed one you are allowed to do

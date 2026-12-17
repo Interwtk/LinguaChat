@@ -97,6 +97,26 @@ async function run() {
     button('placementAdaptiveStart').click()
     await wait()
     check(find('button.text-left') && !find('#sample-question'), 'english')
+    if (lang === 'es') {
+      let attempts = 0
+      while (!result && attempts < 10) {
+        const option = find('button.text-left')
+        check(option && !option.disabled, 'answer')
+        option.click()
+        attempts++
+        await wait()
+        check(option.disabled, 'lock')
+        await new Promise(resolve => setTimeout(resolve, 1260))
+      }
+      check(result?.courseId === 'en' && result.sampleSize === attempts && attempts >= 6 && !result.answers, 'diagnosis')
+      check(button('enterPractice') && !document.body.textContent.includes(t('confidenceScore')), 'level')
+      button('enterPractice').click()
+      await wait()
+      check(button('interest_travel') && !find('fieldset button[aria-pressed=true]'), 'optional')
+      find('fieldset ~ div.grid button').click()
+      await wait()
+      check(next && saved?.interests.length === 0, 'neutral')
+    }
     return
   }
 

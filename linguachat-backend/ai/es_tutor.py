@@ -148,7 +148,7 @@ def _check(topic: str, f: str) -> tuple[str, str] | None:
 def _recognised(topic: str, f: str) -> bool:
     return {
         "name": _has(r"\b(me llamo|mi nombre es|soy)\s+\w", f) and not _has(r"\bsoy de\b", f),
-        "wellbeing": _has(r"\b(bien|mal|regular|cansad[oa]|genial|fenomenal|mas o menos|feliz|content[oa]|asi asi)\b", f),
+        "wellbeing": _has(r"\b(bien|mal|regular|cansad[oa]|genial|fenomenal|mas o menos|feliz|content[oa]|asi asi|triste|nervios[oa]|enferm[oa]|preocupad[oa]|agotad[oa])\b", f),
         "origin": _has(r"\b(soy|vengo) de\s+\w|^de\s+\w", f) or _has(r"\bsoy (estadounidense|american[oa]|chilen[oa]|mexican[oa]|canadiense|ingles[a]?|espanol[a]?|argentin[oa]|colombian[oa])\b", f),
         "likes": _has(r"\b(me|no me) (gusta|gustan|encanta|encantan)\b", f),
         "wants": _has(r"\b(quiero|quisiera|me da|me pone|necesito)\b|\b(un|una|dos|tres)\s+\w+.*\bpor favor\b|\bpor favor\b", f),
@@ -178,9 +178,24 @@ def _learner_question(f: str) -> str | None:
 
 
 REACT = {
-    "name": "¡Mucho gusto{n}!", "wellbeing": "¡Qué bien!", "origin": "¡Qué interesante!", "likes": "¡A mí también me gusta!",
+    "name": "¡Mucho gusto{n}!", "wellbeing": "¡Qué bien!", "origin": "¡Qué interesante!", "likes": "¡Gracias por contarme!",
     "wants": "¡Perfecto! Aquí tiene.", "goodbye": "¡Adiós! Fue un gusto practicar contigo.",
 }
+
+
+def _reaction(topic: str, f: str, name: str | None) -> str:
+    """Respond to the meaning of this turn without inferring a lasting trait."""
+    if topic == "wellbeing":
+        if _has(r"\b(no|regular|mas o menos|asi asi|cansad[oa]|nervios[oa]|agotad[oa])\b", f):
+            return "Gracias por contarme. Vamos a tu ritmo."
+        if _has(r"\b(mal|triste|enferm[oa]|preocupad[oa])\b", f):
+            return "Lo siento. Podemos ir despacio."
+    if topic == "likes":
+        if _has(r"\bno me (gusta|gustan|encanta|encantan)\b", f):
+            return "Entiendo. ¡Cada persona tiene sus gustos!"
+        if _has(r"\bme (gustan|encantan)\b", f):
+            return "¡Qué interesante!"
+    return REACT[topic].replace("{n}", f", {name}" if name else "")
 
 
 def respond(message: str, topic: str | None = None) -> ChatResult:
@@ -202,7 +217,7 @@ def respond(message: str, topic: str | None = None) -> ChatResult:
 
     if _recognised(topic, f):
         nxt = _next(topic)
-        react = REACT[topic].replace("{n}", f", {name}" if name else "")
+        react = _reaction(topic, f, name)
         # a learner who answers AND asks back ("Bien, ¿y tú?") gets an answer too
         if question and question[1] is None:
             react = f"{react} {question[0]}"

@@ -226,6 +226,8 @@ assert.equal(commitOnboarding(durableAccess, onboardingProfile), true)
 assert.deepEqual(writeOrder, ['lc2-onboarded', 'lc2-profile', 'lc2-welcome-seen', 'lc2-personalization-completed', 'lc2-onboarded'])
 assert.deepEqual(JSON.parse(committed.get('lc2-profile')), onboardingProfile)
 assert.equal(committed.get('lc2-onboarded'), 'true')
+assert.equal(commitOnboarding(durableAccess, { ...onboardingProfile, email: 'synthetic@example.test' }), true)
+assert.deepEqual(JSON.parse(committed.get('lc2-profile')), onboardingProfile, 'the learning profile must not duplicate a login email')
 // Pre-A1 is a valid placed learner; the guard must not lock out the first course.
 const preA1Profile = { ...onboardingProfile, level: 'Pre-A1', placementResult: { level: 'Pre-A1' } }
 assert.equal(commitOnboarding(durableAccess, preA1Profile), true)

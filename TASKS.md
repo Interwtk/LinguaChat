@@ -4,6 +4,13 @@
 
 - [ ] LC-SEC-002 · Codex · [PR #140](https://github.com/Interwtk/LinguaChat/pull/140). Verificar los dos ciclos sobre el mismo commit, revisar el diff y obtener revisión humana. Registrar los enlaces en la PR sin cambiar el commit probado.
 
+### Comprobaciones de la misma tarea
+
+- [x] Reproducir y corregir la exportación del pase, el guardado compartido sin identidad del adaptador público y los archivos sensibles copiados al build.
+- [x] Incorporar selección de curso antes del mini test, intereses opcionales, práctica inicial y bandeja de español con protección ante respuestas tardías.
+- [x] Probar las respuestas modelo en inglés y las rutas de comprensión en español. Conservar las garantías, los materiales y los niveles cerrados.
+- [ ] Revisar con docentes la puntuación orientativa, el primer ejercicio y la transferencia escrita sin ayuda. Proponer por separado el cambio de autoría de D2 y validar el resto de la [lista de defectos de A1](docs/curriculum/en-a1-defects-phase6.md). Completar y revisar los arcos de español antes de solicitar apertura.
+
 ## Siguientes tareas por prioridad
 
 1. G3 y G4. Solicitar autorización para una cuenta temporal, lectura privada del emisor y JWKS y una fuente de vigencia por sesión. Confirmar firma efectiva, cierre remoto, renovación, indisponibilidad y rotación. Mantener apagados ambos interruptores.

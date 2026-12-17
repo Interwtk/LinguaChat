@@ -4,6 +4,17 @@
 
 La migración terminó en `a24afd4`. Para continuar usar [estado](../../STATE.md), [tareas](../../TASKS.md), [seguridad](../../SECURITY.md) y [roadmap](../../ROADMAP.md). El punto de entrada del servidor de desarrollo y el adaptador de despliegue comparten límites y tratamiento de errores. El proveedor local sigue siendo el predeterminado. Las credenciales privadas son exclusivas del servidor. El control de firma y sesión sigue condicionado a configuración y pruebas reales autorizadas. El inventario SQL revisado no se ha ejecutado. El bloqueo de la rama temporal de seguridad se suma al de main.
 
+### Entrada y aprendizaje escrito · 17 de diciembre de 2026
+
+El candidato continúa en [#140](https://github.com/Interwtk/LinguaChat/pull/140). Consultar [estado](../../STATE.md) y [límites de privacidad](../../SECURITY.md) antes de trabajar con datos. La versión activa del curso guiado es Pre-A1. Español se ofrece con explicaciones en inglés. Inglés mantiene los idiomas de ayuda existentes.
+
+1. Elegir curso cuando esté disponible y completar el diagnóstico. Inglés conserva de seis a diez preguntas. Si no hay aciertos o la banda inferior queda bajo 35 %, la recomendación inicial es Pre-A1. Es una regla provisional de enrutamiento. El tutor inglés usa A1 como registro mínimo admitido por su API. El estudiante ve la orientación y el recuento real.
+2. Español usa seis preguntas sin repetir tomadas del contenido disponible. La respuesta dirige la selección hacia un episodio posterior o anterior. El primer objetivo fallado en orden curricular determina una práctica escrita opcional. Con pleno acierto se ofrece el último objetivo muestreable. No se añade evidencia de dominio ni se abre un nivel superior.
+3. Elegir intereses o dejar la selección vacía. La configuración recomendada y la detallada respetan la elección. Mantener el inventario local. En español se sugiere una frase relacionada cuando la conversación llega a gustos. El alumno puede escribir algo distinto. La ayuda queda marcada.
+4. Las respuestas abiertas siguen la rúbrica del turno. Para el diálogo de bienestar en A1 inglés, la pregunta del interlocutor, el ítem y el ejemplo determinan si toca responder. La fuente de autoría D2 queda pendiente de una revisión curricular independiente. En español se prueban variantes de ocupación, horas y sentimientos. No confundir los ejemplos cubiertos con una certificación.
+
+Mantener los cierres de A1–C2. La revisión humana debe cubrir respuestas libres nuevas, transferencia sin pistas al día siguiente y a la semana, errores reiterados y la opción de no declarar intereses. Los datos de aprendizaje y los ensayos con personas requieren un entorno y consentimiento apropiados.
+
 ### Segundo bloque de #140 · 16 de diciembre de 2026
 
 - El código parte de d9dfe40. La fuente de integración continúa en main a24afd4. Revisar [la evidencia de la PR](https://github.com/Interwtk/LinguaChat/pull/140) antes de tomar el estado de un commit como vigente. Revisión humana obligatoria, sin fusión automática.

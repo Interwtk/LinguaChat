@@ -332,6 +332,11 @@ for (const [kind, yes, no] of [
     })
   }
 }
+check('a Spanish learner can describe a difficult day in writing', () => {
+  for (const reply of ['Estoy triste.', 'Estoy preocupada.', 'Estoy agotado.']) {
+    assert.ok(evaluateSpanish('es_answer_wellbeing', reply, { independent: true }).completedObjective)
+  }
+})
 check('feedback keeps the occupation supplied by the learner', () => {
   assert.equal(evaluateSpanish('es_a1_say_life', 'Soy un médico.').naturalVersion, 'Soy médico.')
 })

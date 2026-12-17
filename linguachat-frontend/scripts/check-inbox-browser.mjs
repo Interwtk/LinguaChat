@@ -35,7 +35,7 @@ export async function checkInbox(root) {
       <link rel="stylesheet" href="app.css"><div id="app"></div><script src="inbox.js"></script>`)
     const page = join(dir, 'review.html')
     writeFileSync(page, `<!doctype html><body><script>
-      const queue = [390, 1440].flatMap(w => ['light', 'dark'].flatMap(t => ['en', 'ar'].map(l => [w, t, l])))
+      const queue = [390, 1440].flatMap(w => ['light', 'dark'].flatMap(t => ['en', 'ar', 'es'].map(l => [w, t, l])))
       let frame
       function next() {
         if (!queue.length) return
@@ -57,11 +57,12 @@ export async function checkInbox(root) {
     const result = execFileSync('google-chrome', [
       '--headless', '--no-first-run', '--disable-background-networking', '--disable-sync',
       '--host-resolver-rules=MAP * ~NOTFOUND', '--user-data-dir=' + join(dir, 'browser'),
-      '--virtual-time-budget=25000', '--dump-dom', pathToFileURL(page).href,
+      '--virtual-time-budget=90000', '--dump-dom', pathToFileURL(page).href,
     ], { timeout: 90000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
     const outcomes = result.match(/QA-(?:pass|fail)-[a-z0-9,-]+/gi) || []
     console.log('Inbox Chrome', outcomes.join(' '))
-    assert.equal(new Set(outcomes.filter(x => x.startsWith('QA-pass-'))).size, 8)
+    assert.equal(new Set(outcomes.filter(x => x.startsWith('QA-pass-'))).size, 12)
+    assert.equal(outcomes.length, 12)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

@@ -2,6 +2,15 @@
 
 La base de revisión es main en `a24afd4`. La [PR #140](https://github.com/Interwtk/LinguaChat/pull/140) contiene cambios candidatos. Las mediciones por commit y los dos ciclos finales se registran en la PR, sin crear otro commit para publicar un resultado. Antes de continuar comprobar su estado y SHA. El entorno Codex Cloud figura disponible sobre main. La ejecución de este bloque usa GitHub Actions, sin depender de un checkout del propietario.
 
+## Acceso y práctica escrita · 17 de diciembre de 2026
+
+Se trabaja sobre la misma PR desde 11cc30c. La [prueba inicial](https://github.com/Interwtk/LinguaChat/actions/runs/49964817384) reprodujo con datos sintéticos la exportación de pases, la aceptación de archivos privados y la persistencia sin identidad. [La corrección](https://github.com/Interwtk/LinguaChat/actions/runs/49965339489) pasó los cinco controles. Los cambios posteriores requieren sus propios dos ciclos consecutivos. Consultar Evidence para el SHA exacto y las omisiones.
+
+- El inicio permite elegir el curso antes del diagnóstico cuando hay dos opciones. Inglés conserva el banco adaptativo y separa el resultado del nivel disponible. Español para angloparlantes utiliza seis preguntas de comprensión, propone un primer ejercicio escrito y respeta el orden original de las lecciones.
+- Los intereses son opcionales en ambas vías de configuración. La bandeja respeta el curso. La conversación española comprueba la vigencia de la cuenta al enviar, recibir y guardar. Los escenarios son transitorios.
+- La prueba del [candidato intermedio](https://github.com/Interwtk/LinguaChat/actions/runs/49966709962) confirmó los 64 caminos españoles, ocho casos de Chrome y las 52 respuestas modelo de A1 inglés. El ciclo falló por una prueba que reconstruía la firma anterior de configuración y una referencia de episodio que cambió la matriz de preparación. La prueba de dirección verifica exactamente el paso que cambia en el conjunto completo. Ningún archivo curricular generado cambió.
+- Se prueban 17 episodios de inglés y 12 de español abiertos en Pre-A1. A1 permanece en revisión interna con 38 episodios de inglés y 6 de español. Las pruebas de software no acreditan dominio, cobertura lingüística completa ni resultados con estudiantes.
+
 ## Segundo bloque · 16 de diciembre de 2026
 
 Se conserva d9dfe40 y su evidencia de [dos](https://github.com/Interwtk/LinguaChat/actions/runs/49416110599) [ciclos](https://github.com/Interwtk/LinguaChat/actions/runs/49417607145). El nuevo diff requiere ciclos propios. Consultar el SHA y los resultados de la sección Evidence de [#140](https://github.com/Interwtk/LinguaChat/pull/140) antes de integrar.

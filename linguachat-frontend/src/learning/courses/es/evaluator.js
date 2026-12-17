@@ -322,7 +322,7 @@ export function evaluateNiceToMeet(text, { independent = false } = {}) {
 
 /* ================= how are you ================= */
 
-const FEELING = '(bien|muy bien|mal|regular|mas o menos|asi asi|genial|fenomenal|excelente|bastante bien|todo bien|cansad[oa]|muy cansad[oa]|feliz|content[oa]|enferm[oa]|tranquil[oa]|super bien)'
+const FEELING = '(bien|muy bien|mal|regular|mas o menos|asi asi|genial|fenomenal|excelente|bastante bien|todo bien|cansad[oa]|muy cansad[oa]|feliz|content[oa]|enferm[oa]|tranquil[oa]|super bien|triste|preocupad[oa]|agotad[oa])'
 
 export function evaluateAnswerWellbeing(text, { independent = false } = {}) {
   const r = base(independent)
