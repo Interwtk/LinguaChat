@@ -1,274 +1,91 @@
-# LINGUACHAT — MAESTRO DEL PROYECTO
+# LinguaChat — MAESTRO CANÓNICO
+> Vigente desde el 17-12-2026 (America/Santiago). Este es el punto de entrada de producto y continuidad para Codex, Ellie, ChatGPT y cualquier subagente. No depende de recuerdos de chats, archivos del PC ni automatizaciones retiradas.
 
-## 0. Estado de la consolidación para Codex · 14 de diciembre de 2026
+## 0. Leer antes de actuar
+1. Leer [AGENTS.md](../../AGENTS.md), este maestro, [STATE.md](../../STATE.md), [TASKS.md](../../TASKS.md), [ROADMAP.md](../../ROADMAP.md) y la sección pertinente de [CLAUDE.md](../../CLAUDE.md).
+2. Consultar GitHub **en vivo**: SHA de main, PR activa y su SHA/estado, cola [.ai/TASKS.md](../../.ai/TASKS.md). No asumir que este inventario sigue vigente si cambió el código. Comparar también los parches candidatos antes de repetir trabajo.
+3. Las instrucciones recientes confirmadas por el propietario y las restricciones de seguridad/release prevalecen sobre recuerdos, README histórico o decisiones de noviembre. Este maestro fija intención y prioridades; el código, los tests y los contratos curriculares fijan lo que existe. Ante contradicción material, registrar y resolver con el propietario; no inferir permiso ni rebajar garantías.
+4. El repositorio GitHub es la única fuente compartida. Los archivos históricos se conservan en Git, no son órdenes vigentes. Las decisiones y cambios se registran con fecha, tarea y evidencia.
+5. **No abrir una rama nueva ni fusionar código pendiente por iniciativa propia.** Partir de main actualizado para conocer el estado; si existe un candidato más avanzado, continuar/revisar sobre su revisión exacta según autorización, sin duplicarlo ni integrarlo automáticamente. El propietario debe autorizar expresamente la integración/publicación y cualquier modificación de producción.
 
-Este apartado y [AGENTS.md](../../AGENTS.md) son el punto de entrada. Los apartados 1–18
-son un registro histórico. Sus referencias a fechas, equipos, ramas, rutas y próximos
-pasos se conservan para trazabilidad. Las reglas de producto y de seguridad de
-[CLAUDE.md](../../CLAUDE.md) siguen vigentes. El desarrollo lo dirige Codex con revisión
-humana. La cola de Claude, la ejecución por comentarios y el auto-merge están retirados.
+## 1. Visión aprobada
+- Plataforma mobile-first de enseñanza de idiomas mediante conversaciones y situaciones reales, adaptable a la persona; IA detrás de la experiencia, no un panel de IA ni un chatbot genérico.
+- **Lingua enseña; Chatto acompaña.** Lingua es la única tutora; Chatto es la mascota visual/emocional, nunca evaluadora ni segundo chatbot. No reintroducir Lingo.
+- Beta: aprender inglés y español, inicialmente explicaciones en español/inglés respectivamente y otros apoyos existentes de inglés. Expansión posterior a otros idiomas sin duplicar el motor. Alcance objetivo Pre-A1, A1, A2, B1, B2, C1, C2 en ambos cursos; niveles abiertos solo por decisión independiente y evidencia suficiente.
+- Accesibilidad para diferentes edades, capacidades y ritmos; beta gratuita inicialmente solo adultos (18+), menores solo tras revisión y autorización específica. No confundir pedagogía adaptable con permiso para cuentas infantiles.
+- Diseño y navegación existentes: Hoy · Chats · Palabras · Tú. Preservar identidad cálida, humana, accesible y premium; no rediseñar por gusto. Chatto 2D pixel art de 12 FPS, transparencia y vistas aprobadas conservadas; no sustituir assets ni prometer versión animada no verificada.
+- React/Vite/Tailwind + FastAPI, Supabase limitado al cliente público ya implementado, Vercel como destino protegido. No Next.js, no dependencia del PC. Voz conversacional, STT, pronunciación, llamadas y video son etapas futuras; TTS gratuito del dispositivo ya es una base de escucha, no prueba de sonido real ni conversación de voz.
 
-### Código y funcionamiento
+## 2. Idioma objetivo, interfaz y entrada
+**Beta y global son alcances diferentes.** Hay dos cursos objetivo, no diez. Interfaz y apoyo pueden estar en más idiomas que los enseñados. No equiparar idioma con país o autorización legal de mercado.
+- Preservar elección del curso, su nivel, progreso, memoria y evaluador cuando cambie la interfaz. Distinguir conceptualmente idioma objetivo, interfaz y explicación/apoyo; mantener compatibilidad con `user_language` y alias existentes. No añadir un segundo selector de idioma auxiliar por iniciativa propia. Si el modelo actual acopla el apoyo con curso, corregirlo de manera aislada sin exponer apoyo no traducido; si requiere nueva decisión UX, consultar.
+- Primera apertura: ordenar idiomas preferidos de navegador/dispositivo, elegir el primer realmente soportado y usar inglés como última alternativa. Sin GPS, IP, SIM o país como fuente. Preferencia explícita persistida vence a detección posterior; variantes solo si realmente disponibles.
+- **Selector manual de interfaz únicamente en Configuración (Tú).** Retirar el selector de entrada/login/onboarding en tarea separada; mantener detección, elección guardada, curso activo y accesibilidad. El selector de curso en el inicio es diferente y necesario. Esta instrucción del propietario reemplaza el contrato antiguo de selector antes/durante login.
+- Ocho locales de interfaz/apoyo registrados: en, es, pt, fr, it, de, ja, ar; RTL árabe, texto objetivo LTR cuando corresponda, Chatto no se refleja. Turco y chino simplificado son candidatos aislados, no locales integrados ni autorización de mercado.
+- Antes de cualquier pregunta de diagnóstico: elegir curso. Ofrecer diagnóstico adaptado a dicho idioma o entrada voluntaria a Pre-A1 sin inferir dominio. Intereses opcionales en ambas rutas, no obligatorios. Conservar preferencias y perfil al recargar, cambiar cuenta/curso o recuperar error. No mostrar nivel MCER certificado por un mini test. El skip al diagnóstico es requisito de producto; comprobar implementación exacta, no darlo por integrado solo por un pedido.
 
-- Base pública verificada antes de la integración. `086323c` en main y `2e42e2d` en beta, con 96 commits de diferencia. El historial beta se conserva por separado porque versiones antiguas de informes contenían datos personales. En main, el punto de recuperación `6c5b046` conserva exactamente el árbol P3 de frontend y la consolidación incorpora la versión actual revisada. Los 25 archivos recuperados coincidían con el árbol de seguridad preparado. El maestro privado y las ramas de trabajo privadas quedan fuera del historial de integración.
-- React 18, Vite y Tailwind en `linguachat-frontend`. El tutor determinista, los cursos, el motor de progreso por cuenta y la recuperación local funcionan sin proveedor de pago. Inglés y español tienen Pre-A1 abierto. Los niveles A1–C2 siguen cerrados. La identidad visual, los cuatro destinos y el papel de Chatto se conservan.
-- FastAPI en `linguachat-backend/main.py`, adaptador `api/index.py`, proveedor local. La verificación opcional usa claves públicas JWKS, ES256/RS256, emisor, audiencia, expiración, sujeto, rol autenticado y exclusión de anónimos. Protege chat, olvido y rutas premium cuando está activa. El identificador de conversación queda asociado a la cuenta y el pase premium se contrasta con su titular.
-- El cliente conserva el token en memoria. Con la opción activada realiza como máximo una renovación compartida y un reintento por petición. Un cambio de sesión invalida solicitudes de renovación pendientes, incluso al volver a entrar en la misma cuenta. El inventario SQL de Supabase está destinado a lectura y no se ejecutó.
-- [Instalación, dependencias, entorno Linux, arranque y QA](CODEX-CLOUD.md). Los valores seguros son proveedor local, JWT y pagos apagados. Presupuesto adicional cero. `vercel.json` bloquea el despliegue automático de main hasta autorización expresa. Los previews de otras ramas conservan sus reglas. La publicación de código no prueba el estado de producción.
+## 3. Inventario comprobado y estado de integración (última revisión 17-dic)
+- **Base de código en main al inicio:** [a24afd4](https://github.com/Interwtk/LinguaChat/commit/a24afd4dba94518171e68d34a4cd19c2168df8eb).
+- **Candidato activo, no fusionado:** [PR #140](https://github.com/Interwtk/LinguaChat/pull/140), rama existente `codex/security-boundaries-1`. Último SHA funcional comprobado: [3487470](https://github.com/Interwtk/LinguaChat/commit/3487470b35910e75b9753a436f8a8e581fb5de52), 91 archivos/23 commits frente a la base antigua antes de reconciliar documentos. Otros PR abiertos históricos (#135, #137–139, etc.) no son instrucciones ni deben fusionarse/reanudarse sin contrastar cambios ya consolidados. No crear otra PR que duplique #140.
+- Dos ciclos Linux (GitHub Actions [1](https://github.com/Interwtk/LinguaChat/actions/runs/49995307838), [2](https://github.com/Interwtk/LinguaChat/actions/runs/49996149730)) exitosos en ese SHA: frontend 120/120, backend 2057 pasaron / 28 omitidas, rollback P3 30/30; Chrome 12/12 sintético, inglés 473 rutas y español 64, Auth simulado 25/25. Dos sets españoles sellados no medidos; no certificar personas, dispositivos físicos, Auth real, producción ni una revisión posterior. Cualquier nueva revisión requiere nueva evidencia sobre su SHA.
+- Separados: base, candidato, parches de Ellie no integrados, producción. El último inventario en Library del 17-dic documenta parches de idioma/tutor y pruebas Chromium simuladas; no asumir que Codex puede acceder a Library ni que Git contiene esos cambios. Obtener/parchear solo con autorización y comparar contra su base, preservar evidencia. No aplicar a ciegas.
+- Producción no se inspeccionó en esta reconciliación. Última información histórica: Vercel no se promovió durante la migración; verificar por separado si hace falta. JWT, pagos, proveedores remotos y preferencias cloud siguen protegidos/desactivados según contrato; no activar.
 
-### Evidencia de integración
-
-| Comprobación local | Resultado observado |
-|---|---|
-| Recuperación del índice | 25 archivos, 1.977 inserciones, 102 eliminaciones antes de los ajustes |
-| Frontend inicial | check:all con salida 0, 120 pasos. Recuperación de sesión 14 grupos, perfiles 12 casos, Auth simulado 25, Premium 33 |
-| Renovación y aislamiento | 5 regresiones nuevas fallaron antes del ajuste. Después, 23/23 de reintento, incluidos dos builds simulados del adaptador, y 7/7 de sesión |
-| Backend | compileall correcto, pytest 1.943 aprobadas y 28 omitidas, incluidas 144 aprobadas de token, forma y separación de cuentas |
-| Recuperación de datos | 30/30 con rollback desde el árbol P3, incluida una migración interrumpida |
-| Dependencias | Vite 6.4.6 y postcss-selector-parser 6.1.6. npm audit pasó de dos alertas a cero. pip check correcto y cuatro hashes del lock JWT comprobados para Linux |
-| Privacidad | Escaneo inicial de árbol e historial sin coincidencias en los patrones. Cinco conjuntos privados ignorados. Se conservan métricas agregadas. Los siete parches históricos quedan fuera del árbol actual |
-
-El primer ciclo de consolidación detectó dos informes locales con CRLF, un fallo de
-creación de directorio en la simulación de GitHub para Windows y 290,2 KiB de código
-de aplicación frente al límite de 290 KiB. Se corrigieron los informes, se usó
-mkdirSync y se excluye el reintento del paquete cuando se compila con el envío
-de tokens deshabilitado. La misma medición dio 288,8 KiB sin cambiar el límite.
-
-Las mediciones corresponden al trabajo de integración. Ver por separado los resultados de QA del
-commit exacto en GitHub Actions y los informes privados locales. El historial público anterior
-no se reescribe. El escaneo por patrones tiene límites y no certifica la ausencia absoluta de secretos.
-
-### Riesgos pendientes y orden de trabajo
-
-1. Confirmar QA de la revisión exacta y repetir el ciclo público en un entorno Linux sin secretos. La compilación avisa del tamaño de un paquete. Revisar la carga diferida sin alterar el currículo.
-2. Mantener desactivados `LINGUACHAT_AUTH_REQUIRED` y `VITE_AUTH_SEND_TOKEN`. Mientras estén apagados no hay garantía de titularidad del lado servidor y un pase sigue siendo al portador. Antes de activarlos, validar firma y revocación, duración de tokens, origen de API y recuperación de sesión. El cierre local no revoca automáticamente un JWT emitido. Ver [firma y revocación](../architecture/jwt-signing-and-revocation.md).
-3. Solo con autorización específica, revisar aislamiento y políticas reales, redirects y protección de previews. Los diez recorridos de autenticación real quedan pendientes. No enviar correos, ejecutar SQL ni activar JWT con esta migración.
-4. Revisar el defecto curricular documentado de `see_you_on_friday:2`, derechos de marca, privacidad y revisión humana antes de ampliar la beta. El despliegue, los cobros y la apertura de niveles necesitan decisiones independientes.
-
----
-
-> **Archivo histórico.** Leer el apartado 0 antes de usar las instrucciones de noviembre.
-
-## 1. Visión del producto
-- **Qué es:** una plataforma multidioma de práctica conversacional. El estudiante elige qué idioma aprender. Un solo motor educativo.
-- **Lingua** es la única tutora; **Chatto**, la mascota.
-- **Objetivo:**
-  - beta limitada, gratuita y solo para adultos hacia el **15-11-2026**;
-  - desarrollo continuo del 16 al 30;
-  - preparación de las primeras ventas sin incumplir obligaciones legales ni tributarias.
-
-## 2. Estado técnico (rama y commits)
-
-| Elemento | Valor |
-|---|---|
-| Clon | `C:\Users\<usuario>\Music\LinguaChat-integration` |
-| Rama de trabajo | `beta/2026-11-es-for-en` (local, sin *upstream*, *push* deshabilitado) |
-| Puntos de recuperación | `recovery/p6-integration-e656e04` (P0–P5) · `recovery/beta-block1-ee50e1a` (bloque 1) |
-| Último commit de código | `f9f77b5` (dos ciclos limpios); antes `d603ef2` (derechos inactivos y documentos) y `793f3ee` (QA en navegador) |
-| `main` remoto | `086323c` (sin cambios) |
-| Bundle de entrada | 760,5 kB de un presupuesto de 850 (`check-bundle-boundaries`) |
-| `check:all` | **104 pasos** (P6 100 + `check-es-course`, `check-age-gate`, `check-es-session`, `check-learner-data`) |
-
-## 3. Qué funciona hoy (en la rama local)
-
-**Inglés:**
-- Pre-A1 (17 episodios);
-- sesión diaria;
-- misiones;
-- chat local;
-- voz;
-- 8 idiomas de interfaz.
-
-**Español para angloparlantes:**
-- Pre-A1 (12 episodios, 136 pasos);
-- **sesión diaria** (repaso, lección, reintento de error, transferencia y misión);
-- **3 misiones**;
-- **chat de práctica** con reglas, honesto sobre lo que no entiende;
-- **voz del dispositivo** (es-ES, es-MX, es-US, es-419);
-- evaluador local de español.
-
-**Común a ambos cursos:**
-- selector de curso;
-- progreso separado por curso (`es:`);
-- pregunta de edad;
-- **seguridad del tutor en el servidor**;
-- **descargar y borrar los propios datos**;
-- **planes honestos**.
-
-**Preparado, inactivo:** núcleo de derechos premium (`app/billing/entitlements.py`), sin ruta.
-
-## 4. Idiomas
-- **Enseñados:** inglés y español.
-- **Auxiliares:**
-  - del curso de inglés: en, es, pt, fr, it, de, ja, ar;
-  - del curso de español: solo en (no se ofrece en otros idiomas).
-
-## 5. Currículos
-
-| Curso / nivel | ¿Abierto? |
-|---|---|
-| Inglés Pre-A1 (17) | Sí (congelado) |
-| Inglés A1 (21) | **No** (decisión del propietario, issue #101) |
-| Inglés A2–C2 | No |
-| Español Pre-A1 (12) | Sí, en la rama local. **Sin revisión nativa: no validado** |
-| Español A1+ | No existe |
-
-## 6. Seguridad y edad
-- **Seguridad del tutor:**
-  - `ai/safety.py` en `/chat` (inglés y español), antes de cualquier motor o memoria, y también sobre la respuesta;
-  - 164 pruebas en en/es/ja/ar;
-  - solo registra la categoría.
-  - **Límites:** reglas; no entiende ironía ni manipulación de varios turnos (`docs/legal/age-and-safety-policy.md`).
-- **Edad:**
-  - pregunta neutral de tres tramos, sin fecha de nacimiento;
-  - menor de 18: sin cuenta, con una marca de 24 h;
-  - adulto: solo «18_plus»;
-  - las cuentas existentes la responden una vez.
-  - **No equivale a verificación de edad ni a cumplimiento de COPPA por sí sola.**
-- **Hallazgos de seguridad corregidos:**
-  - `POST /user` sin autenticación (bloque 1);
-  - la política de privacidad decía que los mensajes del chat no se guardan en el servidor, pero en realidad se guardan 8 turnos en memoria (corregida).
-
-## 7. Monetización
-- **Estado: sin cobros, sin proveedor, sin credenciales.**
-- **Recomendación:** beta gratuita.
-- **Primer Premium honesto posible:** «práctica extra» e «informe de progreso». Inglés A1 solo tras su apertura.
-- **Procesador a investigar primero:** **Polar** (persona natural chilena admitida vía Stripe Connect Express; pagos en CLP; estado del cliente sin base de datos propia). Paddle como alternativa con *sandbox*.
-- **Por confirmar por escrito con Polar:** la clasificación de un tutor por reglas y el IVA chileno.
-- **Derechos premium:** el núcleo está probado. Para activarlo falta el cambio mínimo de contrato (verificar el JWT con JWKS públicas) y autorización.
-- Detalle: `docs/business/monetization-plan.md`.
-
-## 8. SII y formalización (Chile)
-- **No se ha constituido nada ni iniciado actividades.**
-- **Hechos clave:**
-  - un SaaS desde Chile parte **afecto al 19 %** de IVA, aun vendiendo al extranjero, salvo calificación de exportación de Aduanas;
-  - la exención educacional está en duda;
-  - **el MoR no elimina el IVA ni la renta en Chile**: el pago que hace el MoR se documenta y puede quedar afecto;
-  - Paddle y Polar están inscritos en el registro de IVA digital del SII;
-  - la boleta de honorarios no corresponde.
-- **Recomendación a revisar:** SpA unipersonal; Pro Pyme 14 D N°3; códigos 582000 o 631200.
-- **Documentos:**
-  - `docs/business/chile-tax-and-commercial-compliance.md`;
-  - `docs/business/accountant-handoff.md` (26 preguntas concretas).
-
-## 9. Privacidad, copyright y legal
-- **Borradores contrastados con el código el 2026-11-02:**
-  - privacidad: memoria de 8 turnos, edad, registros de seguridad, exportar y borrar, voces;
-  - términos: chat de práctica y datos;
-  - edad y seguridad: implementado más límites;
-  - copyright: licencias de dependencias, búsqueda en USPTO.
-- **Pendiente:**
-  - revisión jurídica;
-  - contacto de privacidad (`VITE_PRIVACY_CONTACT_EMAIL`);
-  - **derechos de Chatto (bloqueo de publicación)**;
-  - búsqueda de marca en INAPI (manual, tiene reCAPTCHA);
-  - borrado automatizado de la cuenta de acceso (requiere un cambio de contrato).
-- **Fechas clave:**
-  - Ley 21.719 vigente desde el **1-12-2026**;
-  - COPPA, cumplimiento desde el 22-04-2026;
-  - AI Act art. 50 desde el 2-08-2026 (no aplica a reglas).
-
-## 10. Decisiones aprobadas
-| Fecha | Decisión | Fuente |
+| Curso | Contenido presente | Estado para estudiantes |
 |---|---|---|
-| 2026-11-01 | Plataforma multidioma; español para angloparlantes | Propietario |
-| 2026-11-01 | Beta solo para mayores de 18 | Propietario |
-| 2026-11-02 | Beta hacia el 15-11; desarrollo hasta el 30; preparar ventas sin incumplir obligaciones | Propietario (fase 2) |
-| 2026-11-02 | Una sola fuente de progreso con IDs `es:`; XP y racha compartidos | Implementación |
-| 2026-11-02 | El chat de práctica no otorga evidencia de dominio | Implementación (se dice en la interfaz) |
+| Inglés Pre-A1 | 17 episodios, congelados | Disponible en código |
+| Inglés A1 | 7 arcos / 21 episodios | Parcial, cerrado |
+| Inglés A2 | 7 arcos | Parcial, cerrado |
+| Inglés B1 | 7 arcos | Parcial, cerrado |
+| Inglés B2 | 6 arcos | Parcial, cerrado |
+| Inglés C1 | 7 arcos | Parcial, cerrado |
+| Inglés C2 | 8 arcos | Parcial, cerrado |
+| Español Pre-A1 | 12 episodios, 136 pasos registrados; apoyo en inglés | Disponible solo con apoyo soportado |
+| Español A1 | 6 episodios iniciales registrados, no equivale a arco/curso completo | Cerrado |
+| Español A2–C2 | No se localizaron niveles runtime en registro revisado | Pendiente de inventario/autoría |
 
-## 11. Bloqueos y decisiones pendientes del propietario
-| # | Decisión / bloqueo | Bloquea |
-|---|---|---|
-| — | **Sustituida por la tabla del §0 (fase 3).** Se conserva abajo como registro de la fase 2 | — |
-| 1 | Autorizar *push* y los dos PR en borrador; correo del autor (`noreply`); `.diff` de auditoría | Preview, CI, beta |
-| 2 | Aprobar la propuesta de `CLAUDE.md` (cambios 1–3; el 4 solo si se cobra) | Coherencia del contrato |
-| 3 | Crear el proyecto Supabase **de prueba** y entregar URL y clave pública para la Preview | Autenticación real, beta |
-| 4 | Contacto de privacidad (correo) y entidad o nombre del operador para los textos legales | Beta pública |
-| 5 | Autoría y derechos de Chatto | Publicación |
-| 6 | Revisión nativa del español; revisión legal (CL y US) | Beta pública |
-| 7 | Contador: estructura, régimen, IVA del flujo MoR | Cualquier cobro |
-| 8 | Escribir a Polar (tutor por reglas, IVA chileno) y abrir el *sandbox* | Integración de pagos |
-| 9 | Apertura de inglés A1 | Ese contenido y su posible Premium |
+Inglés tiene 171 episodios integrados. Comprobar cada arco contra `episodeContent.js`, `levels.js`, registro de cursos y contratos; no reescribir contenido cargable. A1–C2 permanecen `available: false`; Pre-A1 es congelado, solo corrección autorizada de regresión. Progresar contenido y pruebas **sin abrir niveles**. Reparar defecto conocido de D2 `see_you_on_friday:2` con revisión curricular separada. En español, revisión lingüística nativa y variantes (tú/vos/usted), evitar falsa aceptación y correcciones inventadas. Medir corpus inéditos y transferencia.
 
-## 12. Cambios recientes
-- **Bloque 1 (01–02 nov.):** cursos, español Pre-A1, evaluador, aislamiento; eliminado `POST /user`.
-- **Fase 2 (02 nov.):**
-  - `e434e60`: planes honestos, seguridad del tutor y edad;
-  - `ecfabe6` + `c1bb8ce`: sesión diaria de español, misiones, voz y carga diferida;
-  - `decd99f`: chat de español;
-  - `f856925`: exportar y borrar datos, planes verificados;
-  - `793f3ee`: correcciones de la QA en navegador y revisión automática del contenido;
-  - último commit: derechos premium inactivos y documentos (comercial, legal, *release*, auditoría).
+## 4. Personalización y calidad de aprendizaje
+- [Investigación](../research/learning-science-foundation.md): recuperación activa, espaciado, interacción, producción, feedback correctivo, autonomía, competencia, motivación sana, edad y accesibilidad. Investigación no certifica eficacia del producto.
+- Reutilizar `learning/engine/teachingPolicy.js`, `learnerModel.js`, `chatEvidence.js`, `topicSelection.js` y evaluadores existentes. Política local observada: historial acotado, evidencia de retención independiente, cambio reversible de método por fallos repetidos, estimaciones por escritura/escucha y temas seleccionados con diversidad. No reimplementar un motor paralelo ni afirmar IA remota funcionando.
+- Personalización 1: objetivos/intereses elegidos (opcionales), ejemplos de temas afines con rotación y temas nuevos; no convertir intereses en burbuja ni cambiar objetivos obligatorios. 2: observar intentos correctos/errores, ayudas, reintentos, independencia, transferencia y recuerdo diferido; adaptar explicación breve/ejemplo, canal lectura/escucha, dificultad, ritmo, repaso, andamiaje y práctica. No clasificar permanentemente “visual/auditivo”; probar alternativas, incertidumbre y revertir si no mejora. No confundir rapidez/clics/XP/copiar modelos con dominio. No inferir inteligencia por edad. Separar nivel y habilidad, curso y cuenta; escritura/escucha no acreditan habla. Minimizar datos y ofrecer control.
+- Antes de cambios pedagógicos: problema medido, principio/investigación, hipótesis, criterio que la refuta y medida independiente. QA sintético con casos naturales y adversariales, pilotaje humano voluntario autorizado con evaluación docente, recuerdo sin ayuda a 1/7 días, transferencia a ejemplos nuevos y variantes, métricas por curso/edad sin afirmar eficacia antes de evidencia. Validar ambos idiomas por separado.
+- Seguridad de tutor: distinguir lo no entendido, ejemplos, errores explicables y ambigüedad; no inventar correcciones. Memoria acotada, sin exposición cruzada. Respuestas asistidas no acreditan dominio.
 
-## 13. Archivos clave
-- **Cursos:** `linguachat-frontend/src/learning/courses/` (`registry`, `transform`, `courseSession`, `es/*`).
-- **UI:**
-  - `components/today/` (`CourseToday`, `CourseSession`, `CourseChat`, `CourseSwitcher`);
-  - `components/identity/DataControls.jsx`;
-  - `components/pricing/Pricing.jsx`;
-  - `components/auth/AuthFlow.jsx`.
-- **Servicios:** `ageGate.js`, `learnerData.js`, `pricing.js`, `activeCourse.js`.
-- **Backend:**
-  - `ai/safety.py`, `ai/es_tutor.py`, `app/routes/chat.py`, `app/billing/entitlements.py`;
-  - pruebas `test_safety`, `test_es_tutor`, `test_entitlements`.
-- **Pruebas frontend:** `check-es-course`, `check-es-session`, `check-age-gate`, `check-learner-data`.
-- **Documentos:** `docs/release/*`, `docs/business/*`, `docs/legal/*`, `docs/architecture/multilingual-curriculum.md`, `docs/audits/2026-11-beta-phase2.md`.
+## 5. Prioridades ordenadas (decisión 17-dic; calidad antes que cantidad)
+La única cola operativa de escritor es [.ai/TASKS.md](../../.ai/TASKS.md); [TASKS.md](../../TASKS.md) describe criterios y siguientes bloques, [ROADMAP.md](../../ROADMAP.md) fases. No confundir un plan con una tarea reclamada.
 
-## 14. Últimas pruebas
-**Dos ciclos limpios sobre `f9f77b5`:**
-- `check:all` 104/104, `build` e i18n ok;
-- `pytest` **1429 passed / 28 skipped** (incluye seguridad 164, tutor de español 12 y derechos 10);
-- e2e 4/4 y 5/5;
-- integridad 29/29 (+1 que solo corre en local);
-- alcance de la nube ok;
-- garantías 16/16.
-- **Bloqueado:** `check:github-integration` (falta `jq`).
+**P0 seguridad/privacidad:** continuar LC-SEC-002 existente; revisar #140, no rehacer G1–G6. Confirmar identidad, JWKS/firma real, revocación, RLS, límites distribuidos (red/TLS/ACL/caídas), 10 recorridos Auth reales y aislamiento cuando haya permiso; riesgos históricos, datos/retención/exportación/supresión y rollback. Sin permiso ejecutar solo local/sintético, documentar bloqueo exacto. Mantener producción bloqueada. No desviar el mayor esfuerzo a i18n global.
+**P0 legal:** continuar borradores existentes y matriz de jurisdicciones (no escribir documentos paralelos), contrastar con comportamiento real y fuentes oficiales vigentes; privacidad, términos, edad/consentimiento, seguridad, incidentes, derechos Chatto/marca/licencias, contacto/operador, retención y procesadores. Chile primero como operador, mercados de beta y expansión por separado; abogado/contador y autorización específicos antes de lanzamiento/cobro. No inventar hechos, aprobaciones ni precios; no publicar borradores como definitivos.
+**P1 currículo:** cerrar brechas inglés/español, preferentemente unidades verticales por nivel/arco con evaluación y pruebas propias; avanzar cuanto sea posible hacia A1–C2 sin sacrificar calidad. Dar prioridad a español A1 y a defectos existentes de inglés, después A2→C2 en ambos conforme a dependencias; no duplicar inglés ya cargable. Progreso medido por objetivos reales, revisión independiente y gates.
+**P1 IA personalizada y UX beta:** verificar selección de curso antes de diagnóstico, opción de saltar, intereses y adaptación en ambos; consolidar tutor local, revisión por capacidad, naturalidad/evaluación y límites. Preparar proveedor remoto seguro con dobles; sin llamadas reales ni gasto. Arreglar cualquier fricción funcional de beta primero.
+**P1 QA multientorno:** tras seguridad (y por cambio crítico desde el inicio), probar no solo un entorno simulado: Linux CI y Cloud, navegador Chromium/Firefox/WebKit cuando disponibles, móvil 390 y escritorio 1440, perfiles/temas RTL, teclado, lector, red lenta/offline/reconexión, almacenamiento/cuotas, cuentas sintéticas A/B y recuperación, dispositivos físicos y entorno Auth/infra de prueba solo si autorizados. Indicar disponibilidad real, no inventar pruebas. Comparar rendimiento/errores, p50/p95, bundle, memoria, caída, rollback. Hallazgos → reproducción → causa → fix → regresión → dos ciclos limpios exactos.
+**P2 global:** selector solo Configuración, separación curso/interfaz/apoyo, revisión de turco/chino y cobertura/RTL/accesibilidad, ampliar locales gradualmente; no distraer de P0/P1. Agregar nuevos idiomas objetivo tras inglés/español validados.
+**P3 comerciales y multimedia:** Free con niveles validados conforme se liberen, Premium por valor/intensidad adicional, precios regionales según mercado/poder adquisitivo/coste/impuestos, moneda de facturación (no idioma), sin cobros actuales. Investigar correo y audio sostenibles a coste recurrente cero (no trial ni cuota insignificante como “ilimitado”); TTS navegador como fallback; STT, voz live, calls/video al final con autorización y recursos. No afirmar integración Resend/LiveKit/IA de pago productiva por código o planificación.
 
-Detalle: `docs/release/2026-11-beta-readiness.md` § Ciclos finales.
+## 6. Límites no negociables
+- Presupuesto adicional $0. Proveedor local/fake, cuentas sintéticas. No exponer ni solicitar claves privadas, tokens, PII, .env, backups, holdouts sellados ni informes con muestras. No usar EvoLabs. No cambiar credenciales, Vercel, Supabase, DDL/RLS, SMTP, pagos, JWT, flags de nube, disponibilidad curricular, historial público ni despliegue sin permiso separado. No enviar correos reales ni hacer consultas a sistemas vivos sin autorización. Claves privadas solo servidor; cliente Supabase público limitado a auth/cloud.
+- En #140 G1–G6 endurecidos en QA; G3/G4/G5/G6 y RLS reales pendientes. Ver [SECURITY de candidato comprobado](https://github.com/Interwtk/LinguaChat/blob/3487470/SECURITY.md); en la revisión donde exista, leer SECURITY.md local actualizado. Los borradores legales y fiscalidad no son asesoramiento profesional ni aprobación.
+- No abrir evaluaciones selladas para ajustar reglas. Pruebas públicas/desarrollo no prueban generalización. Mantener gates, seguridad de menores, accesibilidad, restauración y P3. Si falla prueba crítica, no publicar.
 
-## 15. Próximo paso ejecutable
-1. Con las decisiones 1 y 3: *push* de los PR en borrador → CI → Preview → los 10 recorridos de autenticación (`2026-11-beta-readiness.md` §5).
-2. **Sin autorización (sigue en local):**
-   - inglés en el planificador de cursos si hace falta;
-   - «práctica extra» como Premium candidato **sin cobro**;
-   - más misiones de español;
-   - auditoría de accesibilidad con teclado.
+## 7. Protocolo obligatorio para todos los agentes
+**Antes:** comprobar permiso, live main/head/PR y estado de escritor. Ellie y subagentes quedan pausados mientras Codex trabaja, hasta que el propietario solicite reactivarlos. Codex es implementador principal; cualquier otro escritor necesita traspaso explícito. Revisores pueden analizar en solo lectura un SHA fijo y entregar hallazgos sin escribir ni reclamar; no lanzar agentes/schedules en paralelo sin autorización. Si otro escritor activo o un SHA cambió, parar escritura, reconciliar y retomar; no asumir que un silencio libera el lock. No reinstalar Claude/EvoLabs/automatizaciones.
+**Durante:** una tarea activa ID permanente y dueño único en .ai/TASKS.md, registrar base exacta, archivos/alcance, dependencias, bloqueo. Subtareas solo sin solapar escrituras, coordinador único integra después de revisar. Reusar PR existente; no crear nuevas ramas por defecto. Si autorización contradice mecanismo histórico branch+PR, pedir decisión puntual antes de publicar funcionalidad. No hacer force push, no merge automático ni despliegue. Evitar ciclos de reportes sin código: completar cambios pequeños verificables en orden y avanzar si no hay bloqueo.
+**Después de CADA modificación/bloque, incluso parcial,** actualizar el apartado 8 del maestro y reflejar la transición en STATE, TASKS y .ai/TASKS cuando cambie estado/dueño/plan. Actualizar ROADMAP solo si cambia la fase. Guardar en el mismo cambio lógico con la evidencia, no duplicar el historial en varios documentos; referencias a commits/PR, no datos sensibles. Para evitar autoreferencia anotar SHA base + contenido/estado; tras commit registrar SHA final y enlace de evidencia en PR/reporte sin crear otro commit únicamente para apuntarse a sí mismo. Si no hubo cambio, dejar registro de bloqueo o revisión sin fingir implementación. Si se interrumpe, publicar checkpoint autorizado y devolver instrucciones concretas; si no se puede guardar remotamente, conservar propuesta y comunicar que no es integrado.
+**QA:** `bash scripts/codex-setup.sh`, `bash scripts/codex-qa.sh` dos veces consecutivas en revisión idéntica, más pruebas focales, revisión de diff, guards y prueba real de superficie cuando disponible. No debilitar tests. Registrar exit codes, casos fallidos/omitidos/no medidos, entorno y evidencia. Regresión → corregir → repetir ambos ciclos. Revisar diferencias de entorno y pedir permiso solo para bloqueos reales; avance en otras tareas autorizadas, no inventar aprobación. No contar QA antiguo en SHA nuevo. Distinguir preparado, implementado, probado, integrado, desplegado y validado con usuarios.
 
-## 16. Fecha límite
-- Beta limitada: **15-11-2026** (objetivo, no excepción a la seguridad ni a la legalidad).
-- Desarrollo continuo: hasta el **30-11-2026**.
+## 8. Traspaso vigente y registro de cambios
+- Fecha: 17-12-2026. Tarea: LC-SEC-002 en revisión; responsable de implementación: Codex (confirmar la sesión y el lock reales antes de retomar). Ellie y sus subagentes pausados por orden del propietario, no reactivar automáticamente.
+- Última revisión funcional conocida: main a24afd4; candidato #140 3487470, dos ciclos exitosos vinculados arriba. Reconciliación documental no certifica revisión nueva ni modifica funcionalidad, tests, datos ni producción.
+- **Siguiente acción ejecutable de Codex:** leer y comparar main y cabeza actual #140, confirmar delta de documentación y revisar el candidato/reusar cambios; no regenerar G1–G6 ni currículo. Resolver riesgos P0 que se puedan demostrar sin sistemas vivos, registrar bloqueos específicos para los que requieran autorización y revisar legal existente. Luego continuar A1 español, defectos/arcos inglés, personalización por curso y QA siguiendo orden y permisos. No continuar parches globales de Ellie en paralelo con el mismo escritor.
+- Última modificación: reconciliación de maestro, instrucciones, cola/estado/roadmap y contrato lingüístico, solo docs. Historial completo anterior: [main 14-dic](https://github.com/Interwtk/LinguaChat/blob/a24afd4/docs/project/LINGUACHAT-MASTER.md) y [candidato 17-dic](https://github.com/Interwtk/LinguaChat/blob/3487470/docs/project/LINGUACHAT-MASTER.md). Informes históricos se consultan como evidencia, no instrucciones.
 
-## 17. Riesgos
-| Riesgo | Mitigación |
-|---|---|
-| Sin autorización de *push* ni entorno de autenticación, no hay beta real el 15 | Decisión esta semana; plan de §5 listo |
-| IVA sobre los pagos del MoR reduce el margen hasta 19 puntos | Contador antes de fijar precio |
-| Ley 21.719 desde el 1-12 | Exportar y borrar ya hecho; faltan DPA y revisión |
-| Evaluador o chat de español rechazan formas correctas | «No evaluable» en lugar de corregir; revisión nativa; muestreo |
-| Chatto sin derechos documentados | Confirmación del propietario |
-| Seguridad por reglas incompleta ante ataques de varios turnos | Límite documentado; reforzar antes de cualquier IA generativa |
+### Formato que se debe completar al entregar
+Fecha/zona | agente/dueño | ID y estado (TODO / IN_PROGRESS / BLOCKED / DONE) | SHA base / ref/PR y revisión probada | alcance/archivos | cambios reales y lo preservado | pruebas (comandos, entornos, resultados, omitidos, enlaces) | riesgos y autorizaciones faltantes | próxima acción exacta y dependencias. Reemplazar el traspaso vigente, enlazar evidencia histórica sin acumular instrucciones contradictorias. Registrar las decisiones nuevas del propietario con fecha y actualizar documentos afectados en la misma operación.
 
-## 18. Instrucciones para continuar (otro agente)
-1. Lee `CLAUDE.md`, este maestro, `docs/architecture/multilingual-curriculum.md` y `docs/release/2026-11-beta-readiness.md`.
-2. Trabaja en el clon y la rama de arriba. **No hagas *push*.** El `pushurl` está deshabilitado a propósito.
-3. **Windows:**
-   - `-c core.autocrlf=false`, `MSYS_NO_PATHCONV=1`;
-   - edita en Python con `newline=''` (o con un script en archivo si hay comillas complejas);
-   - todo en LF.
-4. **i18n:** `node scripts/i18n-apply.mjs src/i18n <spec.json>`, con un JSON `{remove, add}` con los 8 idiomas. `check-i18n` exige completitud.
-5. **QA:**
-   - `node scripts/qa-cycle.mjs <nombre>` y `--compare a b` desde la raíz: todas las etapas, con secretos y evaluación sellada;
-   - en el backend: `.venv/Scripts/python -m pytest` con `LINGUACHAT_PROVIDER=local`;
-   - **dos ciclos limpios** tras cualquier corrección.
-6. **Navegador sin cuenta:**
-   - banco visual: `npx vite --config bench/vite.bench.config.mjs`;
-   - escenas: `course-today`, `course-episode`, `course-session`, `course-chat`, `plans`, `age`, `account-age`, `identity`.
-   - El chat necesita el backend local con CORS para `127.0.0.1:5190` (variable `CORS_ORIGINS`).
-7. Nunca abras A1–C2, actives cobros ni reactives rutinas. Actualiza este maestro al cerrar cada bloque.
-8. **Al cerrar cada fase:** ejecuta `python scripts/export_reports.py --label faseN-AAAA-MM-DD --report docs/audits/<informe>.md` y entrega las rutas absolutas de Windows de la carpeta y del ZIP. Los enlaces Markdown al clon no los puede abrir el propietario.
-9. **Seguridad:** no abras `tests/safety_eval/holdout_v1.jsonl` ni ajustes reglas con él; si alguien lo lee, hay que pedir otro. Usa `dev_v1`.
-10. **Premium en modo de prueba (solo en local):**
-   - inicia el backend con `LINGUACHAT_PREMIUM_ENABLED=true`, `LINGUACHAT_USAGE_DB=<archivo>` y `LINGUACHAT_PASS_SIGNING_KEY` (32 caracteres o más, solo local);
-   - emite un pase con `python scripts/issue_test_pass.py --sub qa-1`;
-   - usa la escena del banco `course-today&extra=<pase>`.
+## 9. Referencias técnicas
+- [Setup Codex](CODEX-CLOUD.md), [contrato idiomas](../product/language-detection-contract.md), [investigación aprendizaje](../research/learning-science-foundation.md), [contratos curriculares](../curriculum/).
+- `linguachat-frontend/src/learning/{engine,curriculum,courses}/`, `src/components/setup/`, `src/auth/`, `src/cloud/`, `src/services/`.
+- `linguachat-backend/main.py`, `api/index.py`, `linguachat-backend/ai/`, `app/auth/`, `app/routes/`, `tests/`.
+- [Políticas legales y borradores](../legal/), [comercial](../business/), [auditorías](../audits/), [release](../release/), [arquitectura](../architecture/). Verificar contenidos exactos de la revisión.

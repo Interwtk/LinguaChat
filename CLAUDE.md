@@ -1,11 +1,10 @@
 # LinguaChat — permanent rules for any agent working here
 
-Read this file first, every session. It is the contract. When this file and a
-prompt disagree, say so instead of guessing.
+Read [AGENTS.md](AGENTS.md) and the [canonical project master](docs/project/LINGUACHAT-MASTER.md) first each session. The master fixes current owner decisions and handoff; this file preserves technical and pedagogical safeguards. If instructions conflict, resolve through the current master and owner; never relax safety, evidence or release controls by inference.
 
 ## What LinguaChat is
 
-A mobile-first app for learning English through conversation and real situations.
+A mobile-first app for learning languages through conversation and real situations; English and Spanish are the first target courses.
 The AI lives BEHIND the product: this is not an AI dashboard.
 
 **Lingua teaches. Chatto accompanies.**
@@ -21,8 +20,7 @@ in the UI again.**
 
 ## Sources of truth, in order
 
-**Runtime / product:** the repo → the tests → the curriculum contracts → history →
-the old README (last, and never for architecture).
+**Runtime:** the live repo at the exact revision → tests → curriculum contracts → history. **Product decisions and priorities:** canonical master → owner-confirmed changes, recorded there. README is a summary, not architecture authority.
 
 **A1 curriculum:** `docs/curriculum/a1-blueprint.json` →
 `docs/curriculum/a1-authoring-contract.md` → `docs/curriculum/a1-map.md` →
@@ -41,7 +39,7 @@ requires later real-learner pilot evidence.
 country/geo guessing. Device/browser preferred languages are the first-launch hint;
 an explicit learner choice always wins.
 
-**Cloud persistence:** owner-authorized scope is deliberately narrow: a future
+**Cloud persistence:** owner-authorized scope is deliberately narrow: the
 LinguaChat browser client may use Supabase Auth/public client access only from
 `linguachat-frontend/src/auth/` and `linguachat-frontend/src/cloud/`, and only via
 `VITE_SUPABASE_URL` plus `VITE_SUPABASE_ANON_KEY`. This permission does not authorize
@@ -86,7 +84,7 @@ OpenAI is used only when the owner authorises it explicitly, in writing.
 
 ## Curriculum state
 
-Pre-A1: 17 episodes, frozen. A1: 7 arcs, 21 episodes, ids 18–38.
+English Pre-A1: 17 episodes, frozen. English A1: 7 arcs, 21 episodes, ids 18–38. Spanish Pre-A1: 12 recorded episodes; Spanish A1: 6 recorded episodes, closed. The English Foundry counts below are not Spanish counts. Verify the live course registry and do not infer availability or completion.
 
 The A1–C2 Curriculum Foundry chain (`LC-CONT-A1` through `LC-CONT-C2`, then
 `LC-INT-001`) is complete: A1 arcs 1–7, A2, B1, B2, C1 and C2 all have runtime
@@ -148,7 +146,7 @@ Age may affect presentation/scaffolding, never dignity or assumed intelligence.
 Before public accounts for minors, require a separate privacy/consent/compliance
 review. Do not collect exact birth dates merely to personalize exercises.
 
-## Language architecture — one user language, English target
+## Language architecture — target course and auxiliary language
 
 The learner has **one `user_language`**. That same language governs the whole
 auxiliary experience:
@@ -158,8 +156,7 @@ auxiliary experience:
 - corrections and why-the-answer-was-wrong prose;
 - interpretations, meanings and supporting pedagogical feedback.
 
-The `target_language` is what the learner is learning — currently **English**.
-Never translate the English the learner is practising.
+The `target_language` is what the learner is learning — **English or Spanish** initially. Never translate away the target practice. Preserve the chosen target course and progress when changing interface. The Spanish course initially has English support; do not claim unsupported explanations. Separate interface, intended support and target conceptually, keep existing auxiliary compatibility and do not add another auxiliary picker without approval.
 
 Legacy runtime/storage names `interface_language` and `native_language` may still
 exist for compatibility, but they represent **the same user choice** and must stay
@@ -191,15 +188,14 @@ When there is no explicit persisted LinguaChat choice:
 2. choose the first locale/base locale LinguaChat genuinely supports;
 3. use region only to disambiguate a language variant that is actually implemented;
 4. fall back safely, currently to English;
-5. expose a language switcher before/inside login/onboarding.
+5. manual interface language switcher **only in Configuración (Tú)**. This replaces the historical login/onboarding switcher; course selection before diagnosis remains separate.
 
 An explicit learner choice always overrides later automatic detection. No GPS/IP/SIM
 location permission is required for language selection.
 
-## Autonomous operations
+## Autonomous operations — historical fixture, NOT ACTIVE
 
-The normal development loop is cloud-hosted. A powered-off owner computer must be
-irrelevant.
+The following older Claude scheduler notes are preserved solely for history/fixture traceability; all those workers and automated merge are retired. The current operational contract is AGENTS.md and the canonical master §7. Codex uses GitHub/cloud and does not depend on the owner's PC. Do not follow or restore the historical scheduling/merge instructions below.
 
 - `.ai/TASKS.md` is the queue and the lock: one IN_PROGRESS task maximum.
 - `.github/scripts/next-task.mjs` is the only authority for claimability and
@@ -283,8 +279,7 @@ internal consistency; real-human efficacy still needs a later pilot.
 
 ## Git
 
-Functional work goes on a branch and through a pull request — never straight to
-`main`. Never commit `dist/`, screenshots, temporary harnesses, design ZIPs or
+Reuse the existing review candidate when applicable. Do not create a new branch by default, merge or push functional work directly to main without explicit owner approval; resolve the workflow with the owner if review requires a branch. Never commit `dist/`, screenshots, temporary harnesses, design ZIPs or
 secrets. Keep curriculum work and translation work in separate PRs.
 
 **User-owned untracked archives** (`linguachat-*.zip` at the repo root) are the

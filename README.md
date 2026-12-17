@@ -1,114 +1,25 @@
 # LinguaChat
 
-Start with [AGENTS.md](AGENTS.md) and the [current technical master](docs/project/LINGUACHAT-MASTER.md).
-For a clean Linux checkout, use [the Codex setup and verification guide](docs/project/CODEX-CLOUD.md).
-Automated production deploys from `main` are disabled. Publishing code does not authorize a release.
+LinguaChat is a mobile-first adaptive language-learning product centered on guided conversation and structured practice. **Lingua teaches; Chatto accompanies.**
 
-LinguaChat is a language-learning product centered on guided conversation and structured practice.
+## Start here
+- [Canonical master / current owner decisions and handoff](docs/project/LINGUACHAT-MASTER.md)
+- [Agent instructions](AGENTS.md) · [Current state](STATE.md) · [Task plan](TASKS.md) · [Roadmap](ROADMAP.md)
+- [Technical and pedagogical safeguards](CLAUDE.md) · [Codex Cloud setup](docs/project/CODEX-CLOUD.md)
 
-## Product identity
+Read the **live** main and existing [PR #140](https://github.com/Interwtk/LinguaChat/pull/140) before acting; candidate work is not integrated or deployed. Historical snapshots and other open PRs are not orders to resume. The master must be updated after every modification/block.
 
-- **Lingua** is the tutor and conversational teaching agent.
-- **Chatto** is the visual mascot only. Chatto does not act as a second tutor or chat agent.
-- The language being learned is **English** (`target_language`).
-- The learner has one auxiliary **`user_language`** for the interface, explanations, hints, corrections, interpretations and meanings.
+## Product and status
+- English and Spanish are the initial learning targets. English has 171 integrated episodes across Pre-A1–C2; Pre-A1 (17) is frozen/available, A1–C2 contain runtime arcs and stay closed. Spanish Pre-A1 (12) and initial A1 (6) are present; A1 is closed. Spanish has English support initially. Verify the live registry for exact availability; content existence and test success do not certify mastery or authorize release.
+- Eight auxiliary locales (en, es, pt, fr, it, de, ja, ar); device locale detection, stored explicit preference, manual selector only in Configuración as current approved target behavior. Preserve selected course. The old entry selector and global support expansion are separate tasks, not proof of implementation.
+- Local deterministic tutor, curriculum, adaptive teaching/interest logic, practice, local progress, public-browser Supabase Auth and device TTS are implemented at various verified scope levels. Cloud rollout, real signing/revocation, paid providers, payments, advanced audio/calls, production release and pedagogy with real learners remain gated.
+- Navigation: Hoy · Chats · Palabras · Tú. No unapproved redesign. QA uses local/fake providers with zero additional spend; deployments from main remain locked.
 
-The current implemented auxiliary locales are:
+## Repository
+- `linguachat-frontend/`: React/Vite, courses, learner model, i18n, public-client auth.
+- `linguachat-backend/`: FastAPI tutor, evaluator and provider boundaries.
+- `docs/`: master, research, contracts, release and legal drafts.
+- `.ai/TASKS.md`: sole writer lock. Archived Claude workflows are not active.
 
-`en`, `es`, `pt`, `fr`, `it`, `de`, `ja`, `ar`.
-
-Unsupported languages must not be presented as fully supported just because the app can fall back to English. Arabic auxiliary UI renders RTL; target-English content and English inputs remain LTR.
-
-## Current curriculum truth
-
-### Pre-A1
-
-Pre-A1 is complete, available and **frozen**. Its curriculum and visual teaching flow are not a place for opportunistic edits.
-
-### A1
-
-A1 is partially implemented and remains **unavailable to learners** (`available: false`). Runtime arcs 1–5 exist. The live curriculum blueprint still has two designed but unimplemented arcs:
-
-- arc 6 — `what_you_can_do`, episodes 34–35;
-- arc 7 — `making_arrangements`, episodes 36–38.
-
-A1 must remain fail-closed until all planned A1 runtime work is complete, the final all-arcs pedagogical acceptance gate passes, and a separate explicit availability decision is made.
-
-Planning or Foundry documents for A2+ do not make A2+ runtime curriculum available.
-
-## Frozen visual architecture
-
-The established product navigation and responsive architecture are frozen around:
-
-**Hoy · Chats · Palabras · Tú**
-
-Existing responsive layouts, navigation behavior, component hierarchy and Chatto presentation should be preserved unless a separately approved visual task changes that contract.
-
-## What is real today
-
-- local guided-conversation and curriculum runtime;
-- Pre-A1 curriculum and A1 arcs 1–5;
-- learner progress stored locally in the browser;
-- one canonical auxiliary `user_language`;
-- eight implemented auxiliary locales including Arabic RTL;
-- placement that distinguishes a diagnostic CEFR result from the curriculum LinguaChat can actually teach today;
-- curriculum/evaluator/learner-model QA, including per-arc learner-journey stress tests;
-- source-level i18n linting for raw keys, hardcoded auxiliary copy and duplicate locale keys.
-
-## What is intentionally not implemented
-
-- no cloud account/persistence backend;
-- no Supabase/Auth/Postgres/Storage/pgvector/Edge Functions under the current product contract;
-- no voice, STT, TTS, pronunciation scoring, WebRTC, calls or video calls;
-- no real paid-provider runtime calls;
-- no A2+ runtime curriculum;
-- no production payments/deployment promise in this repository baseline.
-
-Historical design/research documents may discuss deferred ideas. They are not implementation authorization and do not override `CLAUDE.md`, `.ai/STATE.md`, `.ai/TASKS.md` or the current owner contract.
-
-## Repository layout
-
-- `linguachat-frontend/` — React/Vite frontend, curriculum runtime, local learner state and i18n.
-- `linguachat-backend/` — FastAPI/backend evaluator and provider boundary.
-- `docs/` — product, research, architecture and curriculum contracts.
-- `.ai/` — live queue, state, handoff and coordination decisions.
-- `.github/` — QA and autonomous orchestration.
-
-The old `linguachat-frontend-old/` Create React App tree and unrelated empty root text files were proven unused and removed by `LC-DOC-001` rather than kept as misleading architecture.
-
-## Local development
-
-Frontend:
-
-```bash
-cd linguachat-frontend
-npm ci
-npm run dev
-```
-
-Frontend validation:
-
-```bash
-npm run check:all
-npm run build
-npm run check:i18n
-```
-
-Backend:
-
-```bash
-cd linguachat-backend
-python -m pip install -r requirements.txt
-python -m compileall .
-python -m pytest -q
-```
-
-The runtime provider contract remains local for repository development and QA; do not introduce real paid-provider calls to make tests pass.
-
-## Quality contract
-
-A green structural check is necessary but not sufficient. Changes must prove the flow they affect. Runtime episode work requires happy-path, wrong/retry, assisted/model-use and replay-without-duplicate-reward evidence. UI/i18n changes require rendered checks at 390px and 1440px, including Spanish, Japanese and Arabic where applicable.
-
-After any fix, validation restarts. A final change needs two consecutive clean full cycles on the exact final head: frontend `check:all`, production build, i18n validation, backend `compileall`, backend pytest and repository guards.
-
-See `CLAUDE.md`, `.ai/STATE.md`, `.ai/TASKS.md` and `.ai/HANDOFF.md` for the live operating contract.
+## Development and QA
+Use `bash scripts/codex-setup.sh` then `bash scripts/codex-qa.sh` twice on the same exact revision, plus focused tests and real affected-flow proof. No paid calls, live data or deployment without explicit authorization. Record test counts/skips/environments and exact hashes; human review is mandatory. See the master for priorities and update rules.
