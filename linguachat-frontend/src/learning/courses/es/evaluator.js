@@ -357,15 +357,21 @@ export function evaluateAskWellbeing(text, { independent = false } = {}) {
   return words(f).length >= 3 ? notEvaluable(r) : miss(r, 'es_not_question', { conclusive: false })
 }
 
-export function evaluateReciprocal(text, { independent = false } = {}) {
+export function evaluateReciprocal(text, { independent = false, lessonPrompt = '' } = {}) {
   const r = base(independent)
   const f = fold(text)
-  r.naturalVersion = '¿Y tú?'
+  // A return question stands on its own in a conversation. In a task
+  // starting with "How are you?", the learner owes both halves.
+  const both = /\b(?:que tal|como (?:estas|esta|andas))\b/.test(fold(lessonPrompt))
+  r.naturalVersion = both ? 'Bien, gracias. ¿Y tú?' : '¿Y tú?'
   if (!f) return empty(r)
   if (new RegExp(`\\b(yo )?soy ${FEELING}\\b`).test(f)) return miss(r, 'es_ser_estar_feeling')
   if (/\b(estoy )?(bueno|buena)\b/.test(f) && !/\bbien\b/.test(f)) return miss(r, 'es_bien_bueno')
   if (/\by a ti\b/.test(f) && !/\b(gusta|te va)\b/.test(f)) return miss(r, 'es_y_a_ti')
-  if (/^(y )?(tu|usted|vos)( que tal| como estas| como esta)?$/.test(f)) return miss(r, 'es_missing_feeling')
+  if (/^(?:y )?(?:tu|usted|vos)(?: que tal| como estas| como esta)?$/.test(f) || /^(?:y )?(?:como (?:estas|esta|andas)|que tal)$/.test(f)) {
+    if (both) return miss(r, 'es_missing_feeling')
+    return ok(r, text, { praise: 'es.praise.reciprocal', variant: f !== 'y tu', accents: ['tú', 'cómo', 'estás', 'está'] })
+  }
   if (/\by (tu|usted|vos)\b/.test(f) || /\bcomo (estas|esta|te va|has estado)\b/.test(f)) {
     return ok(r, text, { praise: 'es.praise.reciprocal', variant: !/^y tu$/.test(f), accents: ['tú', 'cómo', 'estás', 'está'] })
   }

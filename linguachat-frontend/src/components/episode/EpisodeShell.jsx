@@ -621,7 +621,8 @@ function EpisodeRunner({ episode, episodeId, onComplete = null, interestId = nul
      * correct Spanish sentence as a mistake.
      */
     const preview = runtime
-      ? runtime.evaluate(evalKind, text, { name, independent, place, partner: aboutPerson, ...(step.courseContext || {}) })
+      ? runtime.evaluate(evalKind, text, { name, independent, place, partner: aboutPerson,
+          lessonPrompt: step.promptEn || step.sceneEn, ...(step.courseContext || {}) })
       : evaluateWrittenStep(step, text, evalCtx)
     const willEscalate = !runtime && shouldEscalate(preview)
 

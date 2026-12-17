@@ -13,6 +13,8 @@ Se trabaja sobre la misma PR desde 11cc30c. La [prueba inicial](https://github.c
 
 La ejecución de [12fcf0c](https://github.com/Interwtk/LinguaChat/actions/runs/49993218710) cerró la recuperación de perfiles y verificó 473 ramas del test de inglés y 64 del español. Se reprodujeron diez errores aceptados en 240 muestras negativas de la batería española pública. La corrección posterior se comprueba con contrastes nuevos, las 591 muestras originales y 37 casos compartidos entre el evaluador inglés del navegador y el del servidor. El recorrido de interfaz usa 390 y 1440 px, dos temas y tres idiomas, con sesiones simuladas. Las mediciones finales están en la PR.
 
+Las pruebas españolas distinguen la pregunta de vuelta aislada de una consigna que exige dos partes. La batería histórica sin contexto conserva su criterio y su recuento. La prueba adicional usa los enunciados reales y mantiene la misma regla para tú, vos y usted. Los casos sin interpretación fiable quedan pendientes de juicio pedagógico. Una marca de acierto en pruebas públicas no implica precisión equivalente con respuestas inéditas.
+
 ## Segundo bloque · 16 de diciembre de 2026
 
 Se conserva d9dfe40 y su evidencia de [dos](https://github.com/Interwtk/LinguaChat/actions/runs/49416110599) [ciclos](https://github.com/Interwtk/LinguaChat/actions/runs/49417607145). El nuevo diff requiere ciclos propios. Consultar el SHA y los resultados de la sección Evidence de [#140](https://github.com/Interwtk/LinguaChat/pull/140) antes de integrar.

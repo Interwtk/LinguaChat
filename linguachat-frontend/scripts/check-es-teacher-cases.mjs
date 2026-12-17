@@ -42,7 +42,7 @@ for (const [index, c] of cases.entries()) {
 // only whether a string could be Spanish in some other conversation.
 for (const [kind, ctx, yes, no] of [
   ['es_ask_wellbeing', {}, '¿Cómo está usted?', '¿Cómo estás usted?'],
-  ['es_reciprocal', {}, 'Muy bien, ¿y vos?', '¿Y vos?'],
+  ['es_reciprocal', { lessonPrompt: '¿Cómo estás?' }, 'Muy bien, ¿y vos?', '¿Y vos?'],
   ['es_say_origin', {}, 'Vengo de Chile.', 'Vengo de la Chile.'],
   ['es_repair', { repairKind: 'slow_down' }, '¿Puedes hablar más despacio?', 'Hablar más lento, por favor.'],
   ['es_need', { targetThing: 'ayuda' }, 'Necesito tu ayuda.', 'Necesito ayudar, por favor.'],
@@ -56,6 +56,29 @@ for (const [kind, ctx, yes, no] of [
 }
 assert.equal(evaluateSpanish('es_polite_request', 'Un té, por favor.').completedObjective, true)
 assert.equal(evaluateSpanish('es_quantity', 'Tres, por favor.', { targetThing: 'libro', targetCount: 3 }).targetEvidence, false)
+// Retain the historical context-free score above. Also exercise every
+// reciprocal item against the actual two-part lesson prompts.
+const { ES_EPISODES } = await import('../src/learning/courses/es/preA1Content.js')
+const turns = ES_EPISODES.flatMap(e => e.steps.filter(s => s.evalKind === 'es_reciprocal'))
+assert.ok(turns.length >= 2)
+let contextual = 0
+for (const form of ['tú', 'vos', 'usted']) {
+  assert.ok(evaluateSpanish('es_reciprocal', '¿Y ' + form + '?').completedObjective)
+}
+for (const step of turns) {
+  const lessonPrompt = step.promptEn || step.sceneEn
+  for (const form of ['tú', 'vos', 'usted']) {
+    const second = '¿Y ' + form + '?'
+    assert.equal(evaluateSpanish(step.evalKind, second, { lessonPrompt }).errorType, 'es_missing_feeling')
+    assert.ok(evaluateSpanish(step.evalKind, 'Bien, gracias. ' + second, { lessonPrompt }).completedObjective)
+  }
+  for (const c of cases.filter(c => c.kind === step.evalKind)) {
+    const result = evaluateSpanish(c.kind, c.text, { ...c.ctx, lessonPrompt })
+    assert.equal(result.completedObjective, c.want === 'ok')
+    contextual++
+  }
+}
+console.log('Spanish two-part exchange decisions', contextual)
 const asked = evaluateSpanish('es_ask_like', '¿Te gusta la música?', { targetThing: 'musica' })
 assert.equal(asked.spellingNote, null, 'the model sentence needs no accent note')
 assert.match(evaluateSpanish('es_express_like', 'Me gusta el te', { targetThing: 'te' }).spellingNote || 'Me gusta el té', /el té/, 'the drink keeps its accent')
