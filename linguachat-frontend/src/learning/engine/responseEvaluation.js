@@ -1373,6 +1373,11 @@ export function evaluateUseQuantity(text, { independent = false, quantityForm = 
 /* the two verbs the arc teaches, and the natural third answer nobody taught */
 const LIFE_VERB = /\b(work|works|working|study|studies|studying)\b/
 const LIFE_FIRST_PERSON = /\bi\s+(work|study)\b/
+const ADULT_LIFE = /^(?:i am|i'm|im) (?:a (?:doctor|nurse|teacher|driver|lawyer|cook|chef|waiter|waitress|programmer|designer|dentist|mechanic|farmer|cashier|manager)|an (?:engineer|architect|artist|accountant)|retired|unemployed|self employed|working|studying)\b|^i (?:don'?t|do not) (?:work|study)\b/
+const naturalLife = text => String(text).trim().replace(/[.!?]*$/, '')
+  .replace(/\b(work|study) in home$/i, '$1 at home')
+  .replace(/\bstudy in the university$/i, 'study at university')
+
 const STUDENT_VARIANT = /\b(i'?m|i am)\s+(a\s+)?(student|teacher)\b/
 /* where it happens: at home / at the office / at university / at school */
 const LIFE_PLACE = /\bat\s+(home|the\s+office|an?\s+office|university|school|the\s+university|the\s+school)\b/
@@ -1387,8 +1392,8 @@ export function evaluateStateLifeFact(text, { independent = false, workOrStudy =
    * origin answer uses, for the same reason: never hand back an invented life.
    */
   const known = String(workOrStudy || '').trim()
-  r.naturalVersion = LIFE_FIRST_PERSON.test(n)
-    ? `${String(text).trim().replace(/[.!?]*$/, '')}.`
+  r.naturalVersion = LIFE_FIRST_PERSON.test(n) || ADULT_LIFE.test(n) || STUDENT_VARIANT.test(n)
+    ? `${naturalLife(text)}.`
     : (known ? `I work at ${known}.` : 'I work at home.')
 
   if (!n) {
@@ -1402,7 +1407,7 @@ export function evaluateStateLifeFact(text, { independent = false, workOrStudy =
     r.praiseKey = r.masteryEvidence.independent ? 'ep18PraiseIndependent' : 'ep18PraiseAnswered'
     return r
   }
-  if (STUDENT_VARIANT.test(n)) {
+  if (STUDENT_VARIANT.test(n) || ADULT_LIFE.test(n)) {
     r.completedObjective = true
     r.confidence = 0.9
     r.acceptedVariant = true
@@ -1539,7 +1544,13 @@ export function evaluateStateRoutine(text, { independent = false, timeForm = nul
  * ==========================================================================*/
 
 /* "This is Ana." / "This is my friend Ana." / "Ana, this is Ben." */
-const THIS_IS = /\bthis\s+is\b/
+const THIS_IS = /\bthis is (?:my |his |her |our |your )?(?:friend|colleague|classmate|teacher|neighbou?r|sister|brother|mother|father|daughter|son|partner|wife|husband|cousin|mom|mum|dad)\b/
+const OBJECT_OR_DETERMINER = /^(?:a|an|the|this|that|my|his|her|your|our|it|he|she|they|i|we|you|book|station|pen|car|table|phone|school|dog|cat)$/i
+function presentsPerson(raw, partner) {
+  const name = raw.match(/\b(?:this is|meet|here is)\s+([\p{L}'-]+)(?:\s|[.,!?]|$)/iu)?.[1]
+  if (!name || OBJECT_OR_DETERMINER.test(name)) return false
+  return normalize(name) === normalize(partner) || /^\p{Lu}[\p{L}'-]+$/u.test(name)
+}
 const HERE_IS = /\b(here\s+is|meet)\b/
 const POSSESSIVE_RELATION = /\b(my|his|her|your)\s+(friend|colleague|classmate|teacher|neighbour|neighbor)\b/
 /* the learner introducing THEMSELVES when the turn asked for somebody else */
@@ -1558,7 +1569,7 @@ export function evaluateIntroducePerson(text, { independent = false, partner = '
   }
 
   /* the frame, with or without a relation — both are complete introductions */
-  if (THIS_IS.test(n)) {
+  if (THIS_IS.test(n) || (/\bthis is\b/.test(n) && presentsPerson(raw, who))) {
     r.completedObjective = true
     r.confidence = POSSESSIVE_RELATION.test(n) ? 0.96 : 0.93
     r.acceptedVariant = false
@@ -1566,7 +1577,7 @@ export function evaluateIntroducePerson(text, { independent = false, partner = '
     return r
   }
   /* "Meet Ana." / "Here is Ana." — communicates exactly this, in words nobody taught */
-  if (HERE_IS.test(n) && NAMED_PERSON.test(raw)) {
+  if (HERE_IS.test(n) && (presentsPerson(raw, who) || POSSESSIVE_RELATION.test(n))) {
     r.completedObjective = true
     r.confidence = 0.88
     r.acceptedVariant = true
@@ -1606,8 +1617,17 @@ export function evaluateStatePersonFact(text, { independent = false, partner = '
     return { ...r, understood: false, confidence: 0.95, errorType: 'empty', retryRequired: true, retryPrompt: 'ep25RetryPromptEmpty' }
   }
 
+  const name = n.split(' ')[0]
+  const named = !OBJECT_OR_DETERMINER.test(name) && (name === normalize(who) || /^\p{Lu}[\p{L}'-]+ /u.test(String(text).trim()))
+  if (named && /^[\p{L}'-]+ is (?:my (?:classmate|friend|teacher|colleague|neighbou?r)|a (?:student|teacher|doctor|nurse)|an engineer)$/u.test(n)) {
+    r.completedObjective = true
+    r.confidence = 0.9
+    r.acceptedVariant = true
+    r.praiseKey = r.masteryEvidence.independent ? 'ep25PraiseIndependent' : 'ep25PraiseSaid'
+    return r
+  }
   /* the taught frame: he/she + is + something */
-  if (HE_SHE_IS.test(n)) {
+  if (HE_SHE_IS.test(n) && !/^(?:he|she)(?:'s| is)(?: an?)?$/.test(n)) {
     r.completedObjective = true
     r.confidence = 0.95
     r.acceptedVariant = false
@@ -1655,7 +1675,7 @@ export function evaluateAskLifeFact(text, { independent = false } = {}) {
     r.completedObjective = true
     r.confidence = 0.96
     r.acceptedVariant = WHAT_DO_YOU_DO.test(n) && !DO_YOU_QUESTION.test(n)
-    r.naturalVersion = `${String(text).trim().replace(/[.!?]*$/, '')}?`
+    r.naturalVersion = `${naturalLife(text)}?`
     r.praiseKey = r.masteryEvidence.independent ? 'ep19PraiseIndependent' : 'ep19PraiseAsked'
     return r
   }
@@ -1678,6 +1698,51 @@ export function evaluateAskLifeFact(text, { independent = false } = {}) {
 }
 
 // Dispatcher used by the engine for free_reply / roleplay steps.
+// In role-play a prompt can itself be the question. Require independent
+// agreement from the dialogue, target item and example before correcting
+// the direction of the task. A student's reply never changes the rubric.
+export function writtenIntent(step) {
+  if (step?.format === 'roleplay' && step.type === 'free_reply' &&
+      step.evalKind === 'ask_wellbeing' && step.itemIds?.includes('im_good') &&
+      normalize(step.promptEn) === 'how are you' && step.suggestionEn &&
+      evaluateAnswerWellbeing(step.suggestionEn).completedObjective &&
+      !evaluateAskWellbeing(step.suggestionEn).completedObjective) return 'answer_wellbeing'
+  return step?.evalKind
+}
+
+// Short answers can complete a contextual exchange without demonstrating
+// the longer form on the item card. Keep those two decisions separate.
+export function evaluateWrittenStep(step, text, ctx = {}) {
+  const kind = writtenIntent(step)
+  const n = normalize(text)
+  const prompt = normalize(step?.promptEn)
+  if (step?.type === 'free_reply' && n && prompt) {
+    const greeting = step.format === 'roleplay' && ['introduction', 'nice_to_meet'].includes(kind) &&
+      /\b(?:good|nice) to see you\b/.test(prompt) &&
+      /^(?:(?:hi|hey|hello)(?: again)?(?: there)?|(?:(?:hi|hey|hello) )?(?:good|nice|great) to see you(?: too)?)$/.test(n)
+    const opinion = kind === 'express_like' && /\bdo you like the idea$/.test(prompt) &&
+      /^(?:(?:yes|no|yeah) )?(?:sounds good|(?:that|it) sounds (?:great|good|fun)|great idea|good idea|i love it|not really|i don'?t think so)$/.test(n)
+    const fruit = kind === 'express_like' && /\bapple\b/.test(prompt) && /\borange\b/.test(prompt) &&
+      /which do you like$/.test(prompt) && /^(?:(?:the )?(?:apples?|oranges?)|this one|that one)(?: please)?$/.test(n)
+    const invitation = kind === 'state_ability' && /\b(?:can you|do you want to) come\b/.test(prompt) &&
+      (step.abilityForm === 'negative'
+        ? /^(?:(?:no|sorry) )?(?:sorry )?i (?:can'?t|cannot)(?: come)?(?: sorry)?$/.test(n)
+        : /^(?:yes |yeah |sure )?i can(?: come)?$/.test(n))
+    if (greeting || opinion || fruit || invitation) {
+      return { ...base(false), completedObjective: true, acceptedVariant: true,
+        targetEvidence: false, contextualReply: true, praiseKey: 'ep1Correct' }
+    }
+  }
+  return evaluateFree(kind, text, ctx)
+}
+
+export function agreesWithSubject(step, candidate) {
+  // Keep the authored answer. Reject a contradictory auxiliary offered
+  // as an alternative before an explicit plural subject.
+  if (step?.type !== 'fill_blank' || step.expects !== 'are') return true
+  return !(candidate === 'is' && /^(?:they|we|you)\b/i.test(String(step.after || '').trim()))
+}
+
 export function evaluateFree(kind, text, ctx = {}) {
   switch (kind) {
     case 'state_life_fact': return evaluateStateLifeFact(text, ctx)
@@ -1873,7 +1938,7 @@ export function evaluateAskLocation(text, { independent = false, placeName = '' 
     return { ...r, understood: false, confidence: 0.95, errorType: 'empty', retryRequired: true, retryPrompt: 'ep27RetryPromptEmpty' }
   }
   /* the frame, and it needs a noun after it - "where is?" is not a question yet */
-  if (WHERE_IS.test(n) && wordCount(n) >= 3) {
+  if (WHERE_IS.test(n) && /\bwhere(?:'s| is| are) (?!from\b)(?!(?:the|a|an)$)\S/.test(n) && !/\bfrom$/.test(n)) {
     r.completedObjective = true
     r.confidence = EXCUSE_ME.test(n) ? 0.97 : 0.95
     r.praiseKey = r.masteryEvidence.independent ? 'ep27PraiseIndependent' : 'ep27PraiseAsked'

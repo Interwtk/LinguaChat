@@ -49,10 +49,52 @@ ok(Object.keys(file.data).sort().join() === 'lc2-active-course,lc2-learner-model
 ok(file.data['lc2-profile'].name === 'Ana' && !JSON.stringify(file).includes('Bea'), 'nothing of B is exported')
 ok(!JSON.stringify(file).includes('access_token'), 'no auth token is exported')
 
+ok(exportLearnerData(a, { accountId: 'B' }) === null, 'mismatched account cannot label an export')
+ok(exportLearnerData({ ...a, getItem() { throw Error('fixture') } }) === null, 'never report a partial download')
+a.setItem('lc2-premium-pass', 'synthetic-sensitive')
+a.setItem('lc2-user', JSON.stringify({ email: 'legacy@example.test' }))
+a.setItem('lc2-profile', JSON.stringify({ name: 'Ana', email: 'legacy@example.test' }))
+const ownExport = exportLearnerData(a, { accountId: 'A' })
+ok(ownExport && !JSON.stringify(ownExport).includes('synthetic-sensitive'), 'export never includes bearer passes')
+ok(!JSON.stringify(ownExport).includes('legacy@example.test') && ownExport.data['lc2-profile'].name === 'Ana', 'a legacy login does not travel with course data')
+a.removeItem('lc2-user')
+a.removeItem('lc2-premium-pass')
 const result = deleteLearnerData(a)
 ok(result.ok && result.removed === 3 && result.remaining === 0, 'every key of A is deleted and checked')
 ok([...shared.values.keys()].filter(k => k.includes(':A:')).length === 0, 'no physical key of A is left')
 ok(JSON.stringify([...shared.values.keys()].filter(k => k.includes(':B:'))) === JSON.stringify(bKeysBefore), "B's data is untouched")
+
+{
+  const fresh = new Store()
+  fresh.setItem('lc2-account-cache:B', JSON.stringify({ 'lc2-cache': 'private-fixture' }))
+  fresh.setItem('lc2-auth', 'private-fixture')
+  const guest = captureLearnerAccess(fresh)
+  ok(!JSON.stringify(exportLearnerData(guest)).includes('private-fixture'), 'guest cannot export account caches')
+  ok(deleteLearnerData(guest).removed === 0 && fresh.length === 2, 'guest cannot remove account caches')
+  activateLocalAccount(fresh, 'A')
+  const original = captureLearnerAccess(fresh)
+  original.setItem('lc2-progress', '1')
+  original.setItem('lc2-profile', '"synthetic"')
+  activateLocalAccount(fresh, 'B')
+  const other = captureLearnerAccess(fresh)
+  other.setItem('lc2-progress', '2')
+  activateLocalAccount(fresh, 'A')
+  const recovered = captureLearnerAccess(fresh)
+  ok(!original.valid() && exportLearnerData(recovered).data['lc2-progress'] === 1, 'recover own durable progress after switching twice')
+  let calls = 0
+  const broken = deleteLearnerData({ ...recovered, removeItem(k) {
+    if (++calls === 2) throw Error('fixture')
+    return recovered.removeItem(k)
+  } })
+  ok(!broken.ok && broken.removed === 1 && broken.remaining === null, 'interrupted deletion stays retryable')
+  ok(deleteLearnerData(recovered).ok, 'only remaining keys removed on retry')
+  activateLocalAccount(fresh, 'B')
+  ok(exportLearnerData(captureLearnerAccess(fresh)).data['lc2-progress'] === 2, 'second owner recovers independently')
+  activateLocalAccount(fresh, 'A')
+  ok(captureLearnerAccess(fresh).keys().length === 0, 'deleted progress does not reappear')
+  globalThis.sessionStorage = tabA
+  activateLocalAccount(shared, 'A')
+}
 
 // the server's short chat memory is erased first, with this account's ids
 {

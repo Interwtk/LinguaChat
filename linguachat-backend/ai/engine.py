@@ -41,8 +41,8 @@ def generate_response(
                 ),
                 provider="openai",
             )
-        except Exception as exc:
-            logger.warning("OpenAI request failed; using local fallback: %s", exc)
+        except Exception:
+            logger.warning("Remote tutor unavailable, using local fallback")
     else:
         logger.info("%s; chat answered locally", describe_providers())
 

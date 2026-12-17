@@ -3,7 +3,6 @@ import { useEffect, useState, useCallback } from 'react'
 import { AppProvider, useApp } from './context/AppContext'
 import { useIsDesktop } from './services/viewport'
 import { TodayView } from './components/today/TodayView'
-import { ChatsView } from './components/chats/ChatsView'
 import { ContextPanel, contextPanelFor } from './components/layout/ContextPanel'
 import { NotesSheet } from './components/layout/NotesSheet'
 import { ThemeToggle } from './components/ui/ThemeToggle'
@@ -22,6 +21,8 @@ import { StreakFlame } from './components/ui/StreakFlame'
  * practice surface — which pulls in the episode engine, the session runner and the
  * evaluators.
  */
+const CourseChatScreen = lazyScreen(() => import('./components/today/CourseChat'), m => m.CourseChat)
+const ChatsView = lazyScreen(() => import('./components/chats/ChatsView'), m => m.ChatsView)
 const AuthFlowScreen = lazyScreen(() => import('./components/auth/AuthFlow'), m => m.AuthFlow)
 const SetupFlowScreen = lazyScreen(() => import('./components/setup/SetupFlow'), m => m.SetupFlow)
 const ConversationRoomScreen = lazyScreen(() => import('./components/layout/ConversationRoom'), m => m.ConversationRoom)
@@ -260,7 +261,7 @@ function DesktopSidebar() {
 
 /* ─── Main app shell ─── */
 function AppShell() {
-  const { authStep, view, navigateTo, showWelcome, showTutorial, mobileSheet, setMobileSheet, t, ageConfirmationNeeded } = useApp()
+  const { authStep, activeCourse, view, navigateTo, showWelcome, showTutorial, mobileSheet, setMobileSheet, t, ageConfirmationNeeded } = useApp()
   const { focusMode, setFocusMode, toggleFocusMode } = useFocusMode()
   // Exactly one shell is mounted. Rendering both and hiding one with CSS keeps a
   // second, stale copy of every stateful view alive (see services/viewport.js).
@@ -282,15 +283,16 @@ function AppShell() {
    * this sprint exists to remove, so the list replaces it and the way back to Home
    * is drawn at the top of the list.
    */
-  const inConversation = view === 'practice'
+  const inConversation = view === 'practice' && activeCourse !== 'es'
   const isCall = view === 'call' || view === 'video'
   const panelKind = focusMode ? null : contextPanelFor(view)
 
   const screens = (
     <>
       {view === 'today'          && <TodayView />}
-      {view === 'chats'          && <ChatsView />}
-      {view === 'practice'       && <ConversationRoomScreen {...screenLabels} focusMode={focusMode} onToggleFocusMode={toggleFocusMode} />}
+      {view === 'chats'          && <ChatsView {...screenLabels} />}
+      {view === 'practice' && activeCourse === 'es' && <CourseChatScreen onExit={() => navigateTo('today')} />}
+      {inConversation && <ConversationRoomScreen {...screenLabels} focusMode={focusMode} onToggleFocusMode={toggleFocusMode} />}
       {view === 'call'           && <CallScreen {...screenLabels} mode="voice" onClose={() => navigateTo('practice')} />}
       {view === 'video'          && <CallScreen {...screenLabels} mode="video" onClose={() => navigateTo('practice')} />}
       {view === 'memory-garden'  && <MemoryGardenScreen {...screenLabels} />}
@@ -329,7 +331,7 @@ function AppShell() {
                     {t('backToToday')}
                   </button>
                 </div>
-                <ChatsView compact activeId="lingua" onOpenThread={() => navigateTo('practice')} />
+                <ChatsView compact activeId="lingua" {...screenLabels} onOpenThread={() => navigateTo('practice')} />
               </div>
             ) : (
               <DesktopSidebar />
@@ -360,7 +362,7 @@ function AppShell() {
         </main>
 
         {/* RIGHT: whatever this route's context actually is — or nothing */}
-        {panelKind && (
+        {panelKind && activeCourse !== 'es' && (
           <aside style={{
             width: 320, flexShrink: 0,
             borderInlineStart: '1px solid var(--border)',

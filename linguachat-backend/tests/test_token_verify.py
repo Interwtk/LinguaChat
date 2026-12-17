@@ -111,7 +111,7 @@ def test_a_valid_token_gives_its_subject(key, algorithm, kid):
 def test_expired_is_rejected_and_the_leeway_is_small():
     now = int(time.time())
     _rejected(_token(exp=now - 120))
-    assert _verifier()[0].subject(_token(exp=now - 5)) == "account-a"
+    assert _verifier()[0].subject(_token(iat=now - 605, exp=now - 5)) == "account-a"
 
 
 def test_not_yet_valid_is_rejected_and_the_leeway_is_small():
@@ -275,7 +275,11 @@ def test_an_oversized_key_set_is_refused_by_the_fetch(monkeypatch):
         def read(self, size):
             return b" " * size
 
-    monkeypatch.setattr(token_verify.urllib.request, "urlopen", lambda *_a, **_k: Answer())
+    class Opener:
+        def open(self, *_a, **_k):
+            return Answer()
+
+    monkeypatch.setattr(token_verify.urllib.request, "build_opener", lambda *_a: Opener())
     with pytest.raises(ValueError, match="too large"):
         REAL_FETCH(JWKS_URL)
 
@@ -393,12 +397,16 @@ def test_keys_over_plain_http_are_refused(required, monkeypatch):
     assert _chat(_bearer()).status_code == 401
 
 
-def test_jwks_unreachable_is_a_401_on_the_route(required, monkeypatch):
+def test_jwks_unreachable_returns_503_even_during_cooldown(required, monkeypatch):
     def down(_url):
         raise OSError("connection refused")
 
     monkeypatch.setattr(token_verify, "_fetch_jwks", down)
-    assert _chat(_bearer()).status_code == 401
+    for _ in range(2):
+        reply = _chat(_bearer())
+        assert reply.status_code == 503 and reply.headers["retry-after"] == "5"
+        assert "www-authenticate" not in reply.headers
+    assert _chat().status_code == 401
 
 
 def test_the_preview_adapter_is_covered_too(required, monkeypatch):

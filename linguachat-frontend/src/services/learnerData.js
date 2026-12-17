@@ -28,12 +28,24 @@ export const EXPORT_FORMAT = 'linguachat-export/1'
 const parse = (raw) => { try { return JSON.parse(raw) } catch { return raw } }
 
 export function exportLearnerData(access, { now = Date.now(), accountId = null } = {}) {
-  if (!access?.valid?.()) return null
+  if (!access?.valid?.() || (accountId && !access.matchesOwner?.(accountId))) return null
   const data = {}
-  for (const key of [...access.keys()].sort()) {
-    const raw = access.getItem(key)
-    if (raw !== null && raw !== undefined) data[key] = parse(raw)
-  }
+  try {
+    for (const key of [...access.keys()].sort()) {
+      // The pass confers access. Erase it on reset, never package it for sharing.
+      if (['lc2-premium-pass', 'lc2-user', 'lc2-auth'].includes(key)) continue
+      const raw = access.getItem(key)
+      if (raw == null) return null
+      const value = parse(raw)
+      if (key === 'lc2-profile') {
+        // Older stores can contain a scalar. Preserve recoverable legacy
+        // data, but never include a malformed profile carrying an address.
+        if (Array.isArray(value) || (typeof value === 'string' && value.includes('@'))) return null
+        if (value && typeof value === 'object') delete value.email
+      }
+      data[key] = value
+    }
+  } catch { return null }
   if (!access.valid()) return null
   return {
     format: EXPORT_FORMAT,
@@ -57,14 +69,16 @@ export function conversationIdsOf(access, courseIds = ['es']) {
 
 export function deleteLearnerData(access) {
   if (!access?.valid?.()) return { ok: false, removed: 0, remaining: null }
-  const keys = [...access.keys()]
   let removed = 0
-  for (const key of keys) {
-    if (!access.valid()) break
-    if (access.removeItem(key) !== false) removed++
-  }
-  const remaining = access.valid() ? access.keys().length : null
-  return { ok: remaining === 0, removed, remaining }
+  try {
+    for (const key of [...access.keys()]) {
+      if (!access.valid()) break
+      if (access.removeItem(key) !== false) removed++
+    }
+    const remaining = access.valid() ? access.keys().length : null
+    if (access.valid()) return { ok: remaining === 0, removed, remaining }
+  } catch { /* Storage interrupted. Keep the session to allow a retry. */ }
+  return { ok: false, removed, remaining: null }
 }
 
 /* The operator's privacy contact, configured at deployment; never invented. */

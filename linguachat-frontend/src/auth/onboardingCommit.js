@@ -22,6 +22,10 @@ export function commitOnboarding(access, profile) {
       || persistedProfile.placementResult.level !== persistedProfile.level) {
       throw new Error('Invalid onboarding profile')
     }
+    // The current email is supplied by Auth after restoration. Do not keep
+    // a second copy in the durable learning profile.
+    delete persistedProfile.email
+    serializedProfile = JSON.stringify(persistedProfile)
   } catch {
     throw new Error('Invalid onboarding profile')
   }

@@ -19,11 +19,18 @@
  * progress stays on the device, under the account, for the next sign-in.
  */
 const HAS_VITE_ENV = typeof import.meta.env === 'object' && import.meta.env !== null
+const PRIVATE_PATHS = new Set(['/api/chat', '/api/chat/forget', '/api/premium/status', '/api/practice/extra/authorize'])
 const RENEWAL_COOLDOWN_MS = 30_000
 
 let current = null
 let principal = null
 let generation = 0
+let revision = 0
+
+// Opaque sequence for asynchronous SDK reads. Never expose the credential.
+export function sessionRevision() {
+  return revision
+}
 let refresher = null
 let renewal = null          // the renewal in flight, shared
 let lastFailedRenewal = -Infinity
@@ -32,6 +39,7 @@ const listeners = new Set()
 
 /* Called by the auth adapter with every session it sees; null signs out. */
 export function noteSession(session) {
+  revision++
   const token = session && typeof session.access_token === 'string' ? session.access_token : null
   const next = token && token.length <= 8192 ? token : null
   const id = next ? session?.user?.id ?? null : null
@@ -94,6 +102,7 @@ async function renewOnce(now, started) {
       if (session && current === before) {
         const token = session.access_token
         if (typeof token === 'string' && token && token.length <= 8192 && token !== before) {
+          revision++
           current = token
           notified = false
         }
@@ -116,17 +125,39 @@ async function renewOnce(now, started) {
  * 401 handling described above. Network errors are not caught here.
  */
 export async function authorizedFetch(url, init = {}, { env, fetchImpl = globalThis.fetch, now = Date.now } = {}) {
+  if (!sendsToken(env)) return fetchImpl(url, init)
+  if (!PRIVATE_PATHS.has(url)) throw new Error('Untrusted API destination')
   const started = generation
   const sent = current
-  const send = () => fetchImpl(url, { ...init, headers: { ...(init.headers || {}), ...authHeaders(env) } })
+  const send = async () => {
+    const headers = {}
+    if (init.headers?.['Content-Type']) headers['Content-Type'] = init.headers['Content-Type']
+    const response = await fetchImpl(url, {
+      ...init, mode: 'same-origin', credentials: 'omit', redirect: 'error', cache: 'no-store',
+      headers: { ...headers, ...authHeaders(env) },
+    })
+    if (generation !== started && response.status !== 401) throw new Error('Session changed')
+    if (typeof response.json !== 'function') return response
+    // Fetch resolves at the headers. A logout can still happen while JSON arrives.
+    return {
+      ok: response.ok, status: response.status, headers: response.headers,
+      async json() {
+        const data = await response.json()
+        if (generation !== started) throw new Error('Session changed')
+        return data
+      },
+    }
+  }
   const answer = await send()
-  if (answer.status !== 401 || !sendsToken(env) || generation !== started) return answer
+  if (answer.status !== 401 || !sent || generation !== started) return answer
   const renewed = (current && current !== sent) || await renewOnce(now(), started)
   if (generation !== started) return answer
   if (renewed) {
     const retried = current
     const again = await send()
     if (again.status !== 401 || generation !== started || retried !== current) return again
+    // A successful SDK renewal followed by another 401 is still a failure.
+    lastFailedRenewal = now()
     requestSignIn()
     return again
   }
@@ -136,6 +167,7 @@ export async function authorizedFetch(url, init = {}, { env, fetchImpl = globalT
 
 /* Tests only: forget every module-level state. */
 export function resetSessionTokenForTests() {
+  revision++
   generation++
   principal = null
   current = null

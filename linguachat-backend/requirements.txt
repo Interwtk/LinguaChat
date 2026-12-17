@@ -6,3 +6,5 @@ pytest
 httpx
 PyJWT[crypto]==2.15.1
 cryptography==50.0.2
+# Isolated integration tests and optional injected shared-store client.
+redis==6.4.0

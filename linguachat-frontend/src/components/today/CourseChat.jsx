@@ -22,26 +22,52 @@ const ScenarioPractice = lazy(() => import('../chat/ScenarioPractice.jsx').then(
 const MAX_KEPT = 30
 const storageKey = (courseId) => `lc2-course-chat-${courseId}`
 
-function loadMessages(courseId) {
+function loadMessages(courseId, access) {
   try {
-    const raw = captureLearnerAccess().getItem(storageKey(courseId))
+    const raw = access.getItem(storageKey(courseId))
     const list = raw ? JSON.parse(raw) : []
     return Array.isArray(list) ? list.filter(m => m && typeof m.text === 'string' && (m.role === 'user' || m.role === 'lingua')).slice(-MAX_KEPT) : []
   } catch { return [] }
 }
 
-function saveMessages(courseId, list) {
-  try { captureLearnerAccess().setItem(storageKey(courseId), JSON.stringify(list.slice(-MAX_KEPT))) } catch { /* the conversation still works for this visit */ }
+function saveMessages(courseId, list, access) {
+  try { access.setItem(storageKey(courseId), JSON.stringify(list.slice(-MAX_KEPT))) } catch { /* the conversation still works for this visit */ }
 }
 
 const OPENING = { es: '¡Hola! Me llamo Lingua. ¿Cómo te llamas?' }
 
-export function CourseChat({ onExit }) {
+// Local examples only. The server gets the student's chosen message, not the catalogue.
+const likes = {
+  music: 'Me gusta la música.', travel: 'Me gusta viajar.', games: 'Me gustan los videojuegos.',
+  movies: 'Me gusta el cine.', food: 'Me gusta la comida italiana.', sports: 'Me gusta el deporte.',
+  technology: 'Me gusta la tecnología.', culture: 'Me gusta el arte.', school: 'Me gusta estudiar.',
+  work: 'Me gusta mi trabajo.', family: 'Me gusta pasear con mi familia.', history: 'Me gusta la historia.',
+  animals: 'Me gustan los animales.', nature: 'Me gusta la naturaleza.', business: 'Me gustan los negocios.',
+  photography: 'Me gusta la fotografía.', architecture: 'Me gusta la arquitectura.', cars: 'Me gustan los autos.',
+  cooking: 'Me gusta cocinar.', science: 'Me gusta la ciencia.',
+}
+
+export function CourseChat(props) {
+  const { authUser, sessionId, activeCourse } = useApp()
+  return <Conversation key={JSON.stringify([authUser?.id, sessionId, activeCourse])} {...props} />
+}
+
+function Conversation({ onExit }) {
+  const [access] = useState(() => captureLearnerAccess())
+  const [revoked, setRevoked] = useState(false)
+  const pending = useRef(false)
+  const { conversationTopic, tutorPreferences, useAnotherConversationTopic } = useApp()
+  useEffect(() => {
+    function check() { if (!access.valid()) setRevoked(true) }
+    window.addEventListener('storage', check)
+    check()
+    return () => window.removeEventListener('storage', check)
+  }, [access])
   const { t, activeCourse, nativeLanguageInfo, interfaceLanguageInfo, sessionId } = useApp()
   const course = getCourse(activeCourse)
   const lang = course?.targetLanguage || 'es'
   const [messages, setMessages] = useState(() => {
-    const stored = loadMessages(activeCourse)
+    const stored = loadMessages(activeCourse, access)
     return stored.length ? stored : [{ id: 'opening', role: 'lingua', text: OPENING[lang] || OPENING.es, focus: 'name' }]
   })
   const [draft, setDraft] = useState('')
@@ -49,13 +75,18 @@ export function CourseChat({ onExit }) {
   const [sending, setSending] = useState(false)
   const [scenariosOpen, setScenariosOpen] = useState(false)
   const endRef = useRef(null)
-  useEffect(() => { saveMessages(activeCourse, messages); try { endRef.current?.scrollIntoView({ block: 'end' }) } catch { /* noop */ } }, [messages, activeCourse])
+  useEffect(() => { if (access.valid()) saveMessages(activeCourse, messages, access); try { endRef.current?.scrollIntoView({ block: 'end' }) } catch { /* noop */ } }, [messages, activeCourse, access])
 
   const lastLingua = [...messages].reverse().find(m => m.role === 'lingua')
+  const topic = conversationTopic?.interestId
+  const example = lastLingua?.focus === 'likes' && !lastLingua.safety && !lastLingua.offline &&
+    tutorPreferences?.interests?.includes(topic) && Object.hasOwn(likes, topic) ? likes[topic] : null
+  if (revoked || !access.valid()) return null
   async function send(e) {
     e?.preventDefault()
     const text = draft.trim()
-    if (!text || sending) return
+    if (!text || sending || pending.current || !access.valid()) return
+    pending.current = true
     const mine = { id: `u-${Date.now()}`, role: 'user', text }
     const next = [...messages, mine]
     setMessages(next); setDraft(''); setSending(true)
@@ -67,9 +98,11 @@ export function CourseChat({ onExit }) {
       topicContext: lastLingua?.focus ? { topic: lastLingua.focus } : null,
       assistance: assisted ? 'suggestion_sent' : 'none',
     })
+    pending.current = false
+    if (!access.valid()) return
     setAssisted(false); setSending(false)
-    setMessages(list => [...list, {
-      id: `l-${Date.now()}`, role: 'lingua', text: reply.reply, focus: reply.focus || lastLingua?.focus || null,
+    setMessages(list => !access.valid() ? list : [...list.slice(1 - MAX_KEPT), {
+      id: `l-${Date.now()}`, role: 'lingua', text: reply.reply, focus: reply.focus || (lastLingua?.focus === 'goodbye' && !reply.isFallback && reply.provider !== 'safety' ? 'name' : lastLingua?.focus) || null,
       correction: reply.correction, explanation: reply.explanation, suggestion: reply.suggestion,
       offline: Boolean(reply.isFallback),
       // a safety reply is written in the learner's own language, not the target one
@@ -118,9 +151,17 @@ export function CourseChat({ onExit }) {
             </li>
           ))}
         </ol>
+        {example && !sending && (
+          <div className="flex flex-wrap gap-2 mb-3">
+            <button type="button" className="tool-chip" onClick={() => { setDraft(example); setAssisted(true) }}>
+              {t('ep1UseSuggestion')}: <span lang="es" dir="ltr">{example}</span>
+            </button>
+            <button type="button" className="tool-chip" onClick={useAnotherConversationTopic}>{t('memoryUseAnotherTopic')}</button>
+          </div>
+        )}
         <div ref={endRef} />
         <form onSubmit={send} className="flex gap-2 rounded-2xl p-2" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
-          <input value={draft} onChange={e => setDraft(e.target.value)} lang={lang} dir="ltr" aria-label={t('courseChatTitle')} placeholder={t('ep1TypeReply')}
+          <input maxLength={4000} value={draft} onChange={e => setDraft(e.target.value)} lang={lang} dir="ltr" aria-label={t('courseChatTitle')} placeholder={t('ep1TypeReply')}
             disabled={sending} className="chat-input flex-1 bg-transparent text-sm" style={{ color: 'var(--ink)', border: 'none', outline: 'none', padding: '7px 4px', minWidth: 0 }} />
           <button type="submit" disabled={!draft.trim() || sending} className="rounded-xl px-4 py-2 text-sm font-bold text-white" style={{ background: draft.trim() && !sending ? 'var(--info)' : 'var(--border)' }}>{t('ep1Send')}</button>
         </form>

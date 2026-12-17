@@ -156,14 +156,14 @@ export function calculatePlacementResult(state, language) {
   const level = CEFR_LEVELS[clampIndex(Math.round(normalized))]
   const correct = answers.filter(answer => answer.isCorrect).length
   const score = Math.round((correct / Math.max(1, answers.length)) * 100)
-  const confidence = Math.min(95, Math.round(55 + answers.length * 3 + Math.abs(score - 50) * 0.35))
+  const beginner = correct === 0 || (level === 'A1' && score < 35)
 
   const plan = levelPlan(level, language)
   const correctSkillKeys = readableList(answers.filter(answer => answer.isCorrect).map(answer => answer.skillKey))
   const missedSkillKeys = readableList(answers.filter(answer => !answer.isCorrect).map(answer => answer.skillKey))
   const strengths = correctSkillKeys.length
     ? correctSkillKeys.map(skillKey => translate(language, 'placementSkillRecognized', { skill: translate(language, skillKey) }))
-    : plan.strengths
+    : []
   const focusAreas = missedSkillKeys.length ? missedSkillKeys.map(skillKey => translate(language, skillKey)) : plan.focusAreas
 
   // `level`/`detectedLevel` is a diagnostic read of the learner's English — it can
@@ -173,13 +173,12 @@ export function calculatePlacementResult(state, language) {
   const currentCourseLevelId = workingLevelId(loadLearnerModel())
 
   return {
-    level,
-    detectedLevel: level,
+    courseId: 'en',
+    level: beginner ? 'Pre-A1' : level,
+    detectedLevel: beginner ? 'Pre-A1' : level,
     score,
-    confidence,
-    vocab: Math.max(40, Math.min(95, score + 8)),
-    grammar: Math.max(38, Math.min(94, score)),
-    conversation: Math.max(45, Math.min(96, score + 5)),
+    correctCount: correct,
+    sampleSize: answers.length,
     strengths,
     focusAreas,
     placementStrengths: strengths,
@@ -188,7 +187,6 @@ export function calculatePlacementResult(state, language) {
     practiceRecommendation: plan.recommendation,
     currentCourseLevelId,
     currentCourseLabelKey: labelKeyOfLevel(currentCourseLevelId),
-    answers,
     completedAt: new Date().toISOString(),
   }
 }

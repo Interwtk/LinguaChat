@@ -5,7 +5,7 @@ import { captureLearnerAccess, revokeLocalLease } from '../auth/localLease.js'
 import { learnerStorage as localStorage } from '../auth/localLease.js'
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { getBrowserAuthService } from '../auth/provider.js'
-import { onSignInRequired } from '../auth/sessionToken.js'
+import { noteSession, onSignInRequired } from '../auth/sessionToken.js'
 import { authCallbackError } from '../auth/callbackError.js'
 import { CLOUD_PREFERENCES_RELEASED, connectPreferenceSync, schedulePreferenceSync } from '../cloud/runtime.js'
 import { createPreferenceImport, recoverCurrentPreferenceImport } from '../cloud/preferenceImport.js'
@@ -121,7 +121,9 @@ function storedOnboardingComplete() {
 function providerUser(user) {
   if (!user) return null
   const email = String(user.email || '')
-  const name = String(user.user_metadata?.display_name || email.split('@')[0] || '').trim()
+  // A login identifier is never a name for a lesson.
+  const display = String(user.user_metadata?.display_name || '').trim()
+  const name = display.includes('@') ? '' : display
   return { id: user.id, name, email, ageDeclared: user.user_metadata?.age_declaration === '18_plus' }
 }
 
@@ -200,12 +202,7 @@ export function AppProvider({ children }) {
   const interfaceLanguageInfo = languagePreferences.interfaceLanguage
   const targetLanguage = languagePreferences.targetLanguage
 
-  const [authUser, setAuthUser] = useState(() => {
-    try {
-      const s = localStorage.getItem('lc2-user')
-      return s ? JSON.parse(s) : null
-    } catch { return null }
-  })
+  const [authUser, setAuthUser] = useState(null)
 
   const [darkMode, setDarkMode] = useState(() => {
     try { return localStorage.getItem('lc2-dark') === 'true' } catch { return false }
@@ -353,11 +350,11 @@ export function AppProvider({ children }) {
       ...previous,
       ...restoredProfile,
       name: user?.name || previous.name,
-      email: user?.email || previous.email,
+      email: user?.email || '',
     }))
     try {
       localStorage.removeItem('lc2-auth')
-      localStorage.setItem('lc2-user', JSON.stringify(user))
+      localStorage.removeItem('lc2-user')
     } catch {}
 
     const action = currentAuthAction()
@@ -396,7 +393,7 @@ export function AppProvider({ children }) {
       const registration = service.onAuthStateChange((event, session) => {
         if (!alive) return
         authEvents += 1
-        if (!authIsolationBlockedRef.current) setAuthProviderError('')
+        if (event !== 'SIGNED_OUT' && !authIsolationBlockedRef.current) setAuthProviderError('')
         applyProviderSession(session, event)
       })
       subscription = registration?.data?.subscription || registration?.subscription || null
@@ -815,12 +812,13 @@ export function AppProvider({ children }) {
 
   // Recommended setup must keep the same lease across preference save,
   // onboarding commit and deferred React publications.
-  const applyRecommendedSetup = useCallback(() => {
-    const access = captureLearnerAccess()
+  const applyRecommendedSetup = useCallback((interests, access = captureLearnerAccess()) => {
     let durable
     try {
       if (!access.valid()) throw new Error('Stale recommended setup')
-      durable = updateTutorPreferencesDurably(DEFAULT_TUTOR_PREFERENCES, { access })
+      durable = Array.isArray(interests)
+        ? updateTutorPreferencesDurably({ ...DEFAULT_TUTOR_PREFERENCES, interests }, { access })
+        : updateTutorPreferencesDurably(DEFAULT_TUTOR_PREFERENCES, { access })
       if (!access.valid()) throw new Error('Stale recommended setup')
     } catch {
       setTutorPreferenceSaveFailed(prev => access.valid() ? true : prev)
@@ -1282,8 +1280,12 @@ export function AppProvider({ children }) {
   // "sign in again" message, by the same path as logout. Local progress is not
   // touched: it stays on this device under the account for the next sign-in.
   useEffect(() => onSignInRequired(() => {
+    // Discard the rejected identity immediately. A late sign-out promise must
+    // never reset another account that signed in while the SDK was waiting.
+    noteSession(null)
+    applyProviderSession(null, 'SIGNED_OUT')
     setAuthProviderError('session_restore_failed')
-    getAuthService().signOut().catch(() => {}).finally(() => applyProviderSession(null, 'SIGNED_OUT'))
+    getAuthService().signOut().catch(() => {})
   }), [getAuthService, applyProviderSession])
 
   const completeOnboarding = useCallback((profileData) => {
@@ -1318,7 +1320,9 @@ export function AppProvider({ children }) {
       const stored = raw === null ? profile : JSON.parse(raw)
       if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return false
       const next = { ...profile, ...stored, ...updates }
+      delete next.email
       const serialized = JSON.stringify(next)
+      if (profile.email) next.email = profile.email
       if (!access.valid() || access.setItem('lc2-profile', serialized) === false
         || !access.valid() || access.getItem('lc2-profile') !== serialized
         || !access.valid()) return false

@@ -104,3 +104,29 @@ def test_the_process_keeps_a_bounded_number_of_conversations():
         memory.add(f"s{i}", "hello", _result(), LanguageLevel.A1)
     assert memory.size() == 3
     assert memory.get("s0") == [] and memory.get("s1") == [] and memory.get("s4")
+
+
+@pytest.mark.parametrize("sample", [
+    "Bearer private-fixture", "refresh_token=private-fixture",
+    "github_pat_private-fixture", "eyJfake.eyJbody.private-fixture",
+    "sb_secret_private-fixture", "api_key:private-fixture",
+])
+def test_credentials_are_redacted_in_all_memory_paths(sample):
+    store = ConversationMemory()
+    conversation = "fixture"
+    prefix = "x" * 972 + " "
+    store.note_user_turn(conversation, prefix + sample)
+    assert "private-fixture" not in str(store.recent_user_turns(conversation))
+    replay = store.context(conversation, [{"role": "user", "text": sample},
+                                          {"role": "assistant", "text": sample, "correction": sample}])
+    assert replay and "private-fixture" not in str(replay)
+    store.add(conversation, sample, _result(sample), LanguageLevel.A1)
+    assert "private-fixture" not in str(store.get(conversation))
+
+
+def test_remembered_topics_cannot_carry_contact_or_credentials():
+    from app.routes.chat import _safe_optional_context
+    assert _safe_optional_context({"remembered_like": "x" * 41}) == {"remembered_like": "x" * 40}
+    for value in ("test@example.test", "Bearer private-fixture", "123456789", "x" * 29 + " test@example.test"):
+        assert not _safe_optional_context({"remembered_like": value})
+    assert _safe_optional_context({"remembered_like": "music"}) == {"remembered_like": "music"}

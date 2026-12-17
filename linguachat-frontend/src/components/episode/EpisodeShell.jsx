@@ -6,7 +6,7 @@ import { SEED_VOCAB_BY_ID } from '../../data/vocabulary'
 import { getLocalizedMeaning } from '../../services/learningContent'
 import { loadEpisodeContent, EpisodeContentError } from '../../learning/curriculum/episodeContent.js'
 import { ScreenFallback, ScreenError, useLazyContent } from '../ui/LazyBoundary'
-import { evaluateFree, shouldEscalate, isDeclineReply } from '../../learning/engine/responseEvaluation.js'
+import { writtenIntent, evaluateWrittenStep, agreesWithSubject, shouldEscalate, isDeclineReply } from '../../learning/engine/responseEvaluation.js'
 import { selectCompatibleContext, otherNeutral, asSubjectValue, thingById, withArticle, countedThing } from '../../learning/engine/semanticContext.js'
 import { evaluateEpisodeResponse } from '../../learning/engine/hybridEvaluation.js'
 import { createSubmissionGuard } from '../../learning/engine/submitGuard.js'
@@ -539,7 +539,8 @@ function EpisodeRunner({ episode, episodeId, onComplete = null, interestId = nul
     if (stored.length) saveLearnerModel(modelRef.current)
   }
 
-  async function submitFree(evalKind, itemIds, { fromSuggestion } = {}) {
+  async function submitFree(requestedKind, itemIds, { fromSuggestion } = {}) {
+    const evalKind = runtime ? requestedKind : writtenIntent(step) || requestedKind
     const text = reply
     if (!text.trim()) return
     const token = guardRef.current.begin()
@@ -620,8 +621,9 @@ function EpisodeRunner({ episode, episodeId, onComplete = null, interestId = nul
      * correct Spanish sentence as a mistake.
      */
     const preview = runtime
-      ? runtime.evaluate(evalKind, text, { name, independent, place, partner: aboutPerson, ...(step.courseContext || {}) })
-      : evaluateFree(evalKind, text, evalCtx)
+      ? runtime.evaluate(evalKind, text, { name, independent, place, partner: aboutPerson,
+          lessonPrompt: step.promptEn || step.sceneEn, ...(step.courseContext || {}) })
+      : evaluateWrittenStep(step, text, evalCtx)
     const willEscalate = !runtime && shouldEscalate(preview)
 
     const controller = new AbortController()
@@ -709,7 +711,7 @@ function EpisodeRunner({ episode, episodeId, onComplete = null, interestId = nul
        * do this job: it is lost on reload, and mastery is not allowed to depend
        * on whether the learner refreshed the page.
        */
-      if (independent) runRef.current = updateActiveRun(modelRef.current, { independentEvidence: true }) || runRef.current
+      if (independent && !result.contextualReply) runRef.current = updateActiveRun(modelRef.current, { independentEvidence: true }) || runRef.current
       /*
        * C2's capstone (`coreEngineRequirements[3]`): a step may name several
        * OTHER capabilities it re-demonstrates unaided
@@ -717,10 +719,10 @@ function EpisodeRunner({ episode, episodeId, onComplete = null, interestId = nul
        * `recordDelayedRetrievalEvidence` header for why this is additive
        * bookkeeping, never a fabricated attempt/success for those canDos.
        */
-      if (independent && Array.isArray(step.delayedRetrievalChecks) && step.delayedRetrievalChecks.length) {
+      if (independent && !result.contextualReply && Array.isArray(step.delayedRetrievalChecks) && step.delayedRetrievalChecks.length) {
         runRef.current = stageDelayedRetrieval(modelRef.current, step.delayedRetrievalChecks, { independent, sessionId: learningSessionId }) || runRef.current
       }
-      if (!runtime) captureLifeFact(evalKind, text)
+      if (!runtime && !result.contextualReply) captureLifeFact(evalKind, text)
       if (attemptsRef.current > 0) signal('retried')
       adaptScaffold({ correct: true, usedHelp: fromSuggestion, evidenceKind: evidenceKindForStep(step), retried: attemptsRef.current > 0 })
       setPraise(result.praiseKey || 'ep1FeedbackGood')
@@ -1006,6 +1008,7 @@ function EpisodeRunner({ episode, episodeId, onComplete = null, interestId = nul
                 const typed = fillValue.trim().toLowerCase().replace(/[^\w'’\s]/g, '')
                 const want = resolve(step.expects, vars).toLowerCase()
                 const accepted = [want, ...(step.alternatives || []).map(alt => resolve(alt, vars).toLowerCase())]
+                  .filter(candidate => runtime || agreesWithSubject(step, candidate))
                 // a course compares its own way (Spanish: accents and ñ are letters, not noise)
                 const correct = runtime?.compareFill
                   ? accepted.some(one => runtime.compareFill(fillValue, one))

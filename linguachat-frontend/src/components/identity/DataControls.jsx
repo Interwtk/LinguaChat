@@ -25,7 +25,7 @@ export function DataControls() {
 
   async function removeLocal() {
     const access = captureLearnerAccess()
-    if (!access.valid() || !window.confirm(t('dataDeleteConfirm'))) return
+    if (!access.valid() || (authUser && !access.matchesOwner(authUser.id)) || !window.confirm(t('dataDeleteConfirm'))) return
     // the server first, while this device still knows the conversation ids
     const serverForgot = await forgetServerConversations(conversationIdsOf(access))
     const result = deleteLearnerData(access)

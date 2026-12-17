@@ -481,12 +481,12 @@ test('onboarding completion commits profile before marker and never navigates on
 test('recommended setup does not publish React defaults when the durable save fails',()=>{
   const createRecommended=appCallback('applyRecommendedSetup','[completePersonalization, profile]',
     ['captureLearnerAccess','updateTutorPreferencesDurably','DEFAULT_TUTOR_PREFERENCES','profile',
-      'setTutorPreferenceSaveFailed','completePersonalization','setTutorPreferencesState','setProfile'],'')
+      'setTutorPreferenceSaveFailed','completePersonalization','setTutorPreferencesState','setProfile'],'interests, access = captureLearnerAccess()')
   const f=fixture()
   let profile={goal:'Work'},reactTutor=loadTutorPreferences(),completions=0
   const errors=[],publications=[]
   const resolve=(next,prev)=>typeof next==='function'?next(prev):next
-  const run=finish=>createRecommended(captureLearnerAccess,updateTutorPreferencesDurably,DEFAULT_TUTOR_PREFERENCES,profile,
+  const run=(finish,interests)=>createRecommended(captureLearnerAccess,updateTutorPreferencesDurably,DEFAULT_TUTOR_PREFERENCES,profile,
     v=>errors.push(resolve(v,false)),options=>{
       completions++
       assert.equal(options.preferencesVerified,true)
@@ -495,7 +495,7 @@ test('recommended setup does not publish React defaults when the durable save fa
       return finish
     },
     v=>{reactTutor=resolve(v,reactTutor);publications.push('tutor')},
-    v=>{profile=resolve(v,profile);publications.push('profile')})()
+    v=>{profile=resolve(v,profile);publications.push('profile')})(interests)
   f.store.before=(op,k)=>{if(op==='set'&&suffix(k,'lc2-tutor-preferences'))throw Error('quota')}
   assert.equal(run(true),false)
   assert.equal(completions,0);assert.deepEqual(publications,[])
@@ -510,6 +510,11 @@ test('recommended setup does not publish React defaults when the durable save fa
   assert.equal(loadTutorPreferences().tone,DEFAULT_TUTOR_PREFERENCES.tone)
   assert.equal(profile.preferences.correctionIntensity,'Balanced')
 
+  for (const selected of [['music','travel'], []]) {
+    assert.equal(run(true,selected),true)
+    assert.deepEqual(reactTutor.interests,selected)
+    assert.deepEqual(loadTutorPreferences().interests,selected)
+  }
   // A late account switch between the recommended preference write and
   // completion must neither claim success nor publish A's React defaults to B.
   const staleValues=new Map(),stalePublications=[]

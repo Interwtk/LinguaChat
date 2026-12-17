@@ -138,13 +138,13 @@ const N = (g, sg, extra = {}) => ({ g, sg, ...extra })
 export const NOUNS = {
   cafe: N('m', 'café'), te: N('m', 'té'), agua: N('f', 'agua', { stressedA: true }), leche: N('f', 'leche'),
   jugo: N('m', 'jugo'), zumo: N('m', 'zumo'), cerveza: N('f', 'cerveza'), vino: N('m', 'vino'), refresco: N('m', 'refresco'),
-  sandwich: N('m', 'sándwich', { pl: 'sándwiches' }), bocadillo: N('m', 'bocadillo'), pan: N('m', 'pan', { pl: 'panes' }),
+  sanguche: N('m', 'sánguche'), sandwich: N('m', 'sándwich', { pl: 'sándwiches' }), bocadillo: N('m', 'bocadillo'), pan: N('m', 'pan', { pl: 'panes' }),
   galleta: N('f', 'galleta'), torta: N('f', 'torta'), pastel: N('m', 'pastel', { pl: 'pasteles' }), helado: N('m', 'helado'),
   medialuna: N('f', 'medialuna'), croissant: N('m', 'croissant', { pl: 'croissants' }), empanada: N('f', 'empanada'),
   tostada: N('f', 'tostada'), sopa: N('f', 'sopa'), ensalada: N('f', 'ensalada'), pizza: N('f', 'pizza'), fruta: N('f', 'fruta'),
   manzana: N('f', 'manzana'), chocolate: N('m', 'chocolate'), comida: N('f', 'comida'), cuenta: N('f', 'cuenta'),
   musica: N('f', 'música'), futbol: N('m', 'fútbol'), cine: N('m', 'cine'), pelicula: N('f', 'película'), playa: N('f', 'playa'),
-  libro: N('m', 'libro'), mesa: N('f', 'mesa'), silla: N('f', 'silla'), telefono: N('m', 'teléfono'), celular: N('m', 'celular', { pl: 'celulares' }),
+  libro: N('m', 'libro'), mesa: N('f', 'mesa'), mesita: N('f', 'mesita'), silla: N('f', 'silla'), telefono: N('m', 'teléfono'), celular: N('m', 'celular', { pl: 'celulares' }),
   movil: N('m', 'móvil', { pl: 'móviles' }), llave: N('f', 'llave'), boligrafo: N('m', 'bolígrafo'), boli: N('m', 'boli'),
   lapicera: N('f', 'lapicera'), pluma: N('f', 'pluma'), lapiz: N('m', 'lápiz', { pl: 'lápices' }), computadora: N('f', 'computadora'),
   ordenador: N('m', 'ordenador', { pl: 'ordenadores' }), computador: N('m', 'computador', { pl: 'computadores' }), mochila: N('f', 'mochila'),
@@ -170,7 +170,8 @@ export const SYNONYMS = {
   telefono: ['telefono', 'celular', 'movil'],
   computadora: ['computadora', 'ordenador', 'computador'],
   jugo: ['jugo', 'zumo'],
-  sandwich: ['sandwich', 'bocadillo'],
+  mesa: ['mesa', 'mesita'],
+  sandwich: ['sandwich', 'bocadillo', 'sanguche'],
   pastel: ['pastel', 'torta'],
   // a diminutive is the same thing, said warmly; a bottle of water can be "un agua"
   cafe: ['cafe', 'cafecito', 'cortado', 'tinto'],
@@ -297,7 +298,7 @@ export function evaluateAskName(text, { independent = false } = {}) {
   if (/\bque es (tu|su) nombre\b/.test(f)) return miss(r, 'es_que_cual')
   if (/\bcomo (tu )?llamas\b/.test(f) && !/\bte llamas\b/.test(f)) return miss(r, 'es_missing_te')
   if (/\bcomo te llama\b/.test(f) && !/\busted\b/.test(f)) return miss(r, 'es_te_llamas_form')
-  if (/\bcomo te llamas\b|\bcomo se llama( usted)?\b|\bcual es (tu|su) nombre\b|\bcomo te dicen\b|\bcomo te llamai\b/.test(f)) {
+  if (/\bcomo (tu )?te llamas\b|\bcomo se llama( usted)?\b|\bcual es (tu|su) nombre\b|\bcomo te dicen\b|\bcomo te llamai\b/.test(f)) {
     return ok(r, text, { praise: 'es.praise.ask_name', variant: !/\bcomo te llamas\b/.test(f), accents })
   }
   // regional / conversational variants a real speaker uses
@@ -322,7 +323,7 @@ export function evaluateNiceToMeet(text, { independent = false } = {}) {
 
 /* ================= how are you ================= */
 
-const FEELING = '(bien|muy bien|mal|regular|mas o menos|asi asi|genial|fenomenal|excelente|bastante bien|todo bien|cansad[oa]|muy cansad[oa]|feliz|content[oa]|enferm[oa]|tranquil[oa]|super bien)'
+const FEELING = '(bien|muy bien|mal|regular|mas o menos|asi asi|genial|fenomenal|excelente|bastante bien|todo bien|cansad[oa]|muy cansad[oa]|feliz|content[oa]|enferm[oa]|tranquil[oa]|super bien|triste|preocupad[oa]|agotad[oa])'
 
 export function evaluateAnswerWellbeing(text, { independent = false } = {}) {
   const r = base(independent)
@@ -347,7 +348,8 @@ export function evaluateAskWellbeing(text, { independent = false } = {}) {
   if (!f) return empty(r)
   const accents = ['cómo', 'estás', 'está', 'qué', 'tú']
   if (/\bcomo (eres|es usted)\b/.test(f)) return miss(r, 'es_ser_estar_question')
-  if (/\bcomo (tu )?(estas|esta|andas|vas|te va|va)\b|\bque tal\b|\bque onda\b|\bque hubo\b|\bcomo esta usted\b|\btodo bien\b|\bcomo estai\b|\bcomo andai\b|\bcomo estas vos\b|\bcomo andas vos\b/.test(f)) {
+  if (/\bcomo (estas usted|esta vos)\b/.test(f)) return miss(r, 'es_formal_address')
+  if (/\bcomo (tu )?(has estado|ha estado|estas|esta|andas|vas|te va|va)\b|\bque tal\b|\bque onda\b|\bque hubo\b|\bcomo esta usted\b|\btodo bien\b|\bcomo estai\b|\bcomo andai\b|\bcomo estas vos\b|\bcomo andas vos\b/.test(f)) {
     return ok(r, text, { praise: 'es.praise.ask_feeling', variant: !/\bcomo estas\b/.test(f), accents })
   }
   if (/\bestas bien\b/.test(f)) return ok(r, text, { praise: 'es.praise.ask_feeling', variant: true, accents })
@@ -355,15 +357,22 @@ export function evaluateAskWellbeing(text, { independent = false } = {}) {
   return words(f).length >= 3 ? notEvaluable(r) : miss(r, 'es_not_question', { conclusive: false })
 }
 
-export function evaluateReciprocal(text, { independent = false } = {}) {
+export function evaluateReciprocal(text, { independent = false, lessonPrompt = '' } = {}) {
   const r = base(independent)
   const f = fold(text)
-  r.naturalVersion = '¿Y tú?'
+  // A return question stands on its own in a conversation. In a task
+  // starting with "How are you?", the learner owes both halves.
+  const both = /\b(?:que tal|como (?:estas|esta|andas))\b/.test(fold(lessonPrompt))
+  r.naturalVersion = both ? 'Bien, gracias. ¿Y tú?' : '¿Y tú?'
   if (!f) return empty(r)
   if (new RegExp(`\\b(yo )?soy ${FEELING}\\b`).test(f)) return miss(r, 'es_ser_estar_feeling')
   if (/\b(estoy )?(bueno|buena)\b/.test(f) && !/\bbien\b/.test(f)) return miss(r, 'es_bien_bueno')
   if (/\by a ti\b/.test(f) && !/\b(gusta|te va)\b/.test(f)) return miss(r, 'es_y_a_ti')
-  if (/^(y )?(tu|usted|vos)( que tal| como estas| como esta)?$/.test(f) || /\by (tu|usted|vos)\b/.test(f) || /\bcomo (estas|esta|te va|has estado)\b/.test(f)) {
+  if (/^(?:y )?(?:tu|usted|vos)(?: que tal| como estas| como esta)?$/.test(f) || /^(?:y )?(?:como (?:estas|esta|andas)|que tal)$/.test(f)) {
+    if (both) return miss(r, 'es_missing_feeling')
+    return ok(r, text, { praise: 'es.praise.reciprocal', variant: f !== 'y tu', accents: ['tú', 'cómo', 'estás', 'está'] })
+  }
+  if (/\by (tu|usted|vos)\b/.test(f) || /\bcomo (estas|esta|te va|has estado)\b/.test(f)) {
     return ok(r, text, { praise: 'es.praise.reciprocal', variant: !/^y tu$/.test(f), accents: ['tú', 'cómo', 'estás', 'está'] })
   }
   if (looksEnglish(f)) return miss(r, 'es_english_reply')
@@ -384,6 +393,7 @@ export function evaluateSayOrigin(text, { independent = false, place = '' } = {}
   if (/\bestoy de\b/.test(f)) return miss(r, 'es_ser_estar_origin')
   if (/^eres\b/.test(f)) return miss(r, 'es_conjugation_yo')
   if (/\b(soy|estoy) en\b/.test(f)) return miss(r, 'es_en_vs_de')
+  if (/^(?:yo )?(?:soy|vengo) de la (?:canada|chile|mexico|peru)$/.test(f)) return miss(r, 'es_place_article')
   if (/\bsoy de\s*$/.test(f)) return miss(r, 'es_missing_place')
   if (/\b(soy|vengo|somos) del?\s+\S/.test(f) || /^del?\s+\S/.test(f)) return ok(r, text, { praise: 'es.praise.origin', variant: !/\bsoy de\b/.test(f), accents })
   if (/\bsoy\b/.test(f) && NATIONALITY.test(f)) return ok(r, text, { praise: 'es.praise.origin', variant: true, accents })
@@ -429,7 +439,7 @@ const REPAIR = {
   repeat: /\b(puede|puedes|podes|podria|podrias) repetir(lo)?\b|\bcomo dij(o|iste)\b|\buna vez mas\b|\brepeti\b|\b(me lo )?(repite|repita|repites)\b|\botra vez\b|^(como|perdon|perdona|disculpa|disculpe|mande|que)$|\bque dijiste\b|\bque dijo\b|\b(puede|puedes) decirlo otra vez\b/,
   slow_down: /\bmas despac(io|ito)\b|^despacio\b|\bmas lento\b|\bmas lentamente\b|\bhablar despacio\b/,
   not_understand: /\bno (te |le |lo )?(entiendo|comprendo|entendi|he entendido|estoy entendiendo)\b/,
-  ask_meaning: /\bque (significa|quiere decir)\b/,
+  ask_meaning: /\bque (significa|quiere decir|es (?:un|una))\b/,
   how_to_say: /\bcomo se dice\b|\bcomo digo\b/,
 }
 
@@ -447,6 +457,8 @@ export function evaluateRepair(text, { independent = false, repairKind = 'repeat
   if (!f) return empty(r)
   const accents = ['más', 'qué', 'cómo', 'perdón', 'español']
   if (/\bno (entender|comprender)\b/.test(f)) return miss(r, 'es_infinitive_verb')
+  if (repairKind === 'slow_down' && /^hablar (?:mas )?(?:despacio|lento)(?: por favor)?$/.test(f)) return miss(r, 'es_infinitive_command')
+  if (repairKind === 'slow_down' && /^(?:despacio|lento) mas(?: por favor)?$/.test(f)) return miss(r, 'es_speed_order')
   if (/^repetir( por favor)?$/.test(f)) return miss(r, 'es_infinitive_command')
   if (/\bque es significa\b/.test(f)) return miss(r, 'es_extra_es')
   if (looksEnglish(f) && !Object.values(REPAIR).some(re => re.test(f))) return miss(r, 'es_english_reply')
@@ -507,6 +519,10 @@ export function evaluateExpressLike(text, { independent = false, targetThing = '
   if (!f) return empty(r)
   const shape = likeShape(f)
   if (shape) return miss(r, shape)
+  if (!negative && /^(?:yo )?amo (?:la|el|los|las) [a-zñ]+$/.test(f) && !articleMismatch(f)
+      && nounsIn(f).some(n => conceptOf(n.key) === conceptOf(targetThing))) {
+    return ok(r, text, { praise: 'es.praise.good', variant: true, accents: ['música', 'café'] })
+  }
   const verb = negative ? /\bno me (gusta|gustan)\b|\bno me (gusta|gustan) mucho\b/ : /\bme (gusta|gustan|encanta|encantan)\b/
   if (!verb.test(f)) {
     if (negative && /\bme (gusta|gustan)\b/.test(f)) return miss(r, 'es_missing_no')
@@ -577,12 +593,14 @@ function wantNeed(text, verbs, { independent, targetThing, praise }) {
   const mismatch = articleMismatch(f)
   if (mismatch) { r.naturalVersion = `${cap(verb)} ${mismatch.want}.`; return miss(r, mismatch.type) }
   const after = f.split(new RegExp(`\\b(?:${verbs.join('|')})\\b`))[1]?.trim() || ''
+  if (targetThing === 'ayuda' && /^ayudar(?: por favor)?$/.test(after)) return miss(r, 'es_need_help')
+  if (/^(?:libro|lapiz|boligrafo|botella|mesa|llave|silla)(?: por favor)?$/.test(after)) return miss(r, 'es_count_article')
   if (!after) return miss(r, 'es_missing_thing')
   return ok(r, text, { praise, variant: true, accents: ['café', 'té', 'más'] })
 }
 
 export const evaluateWant = (text, { independent = false, targetThing = 'agua' } = {}) =>
-  wantNeed(text, ['quiero', 'quisiera', 'me gustaria'], { independent, targetThing, praise: 'es.praise.want' })
+  wantNeed(text, ['quiero', 'quisiera', 'me gustaria', 'me apetece'], { independent, targetThing, praise: 'es.praise.want' })
 export const evaluateNeed = (text, { independent = false, targetThing = 'ayuda' } = {}) =>
   wantNeed(text, ['necesito'], { independent, targetThing, praise: 'es.praise.need' })
 
@@ -591,7 +609,8 @@ export const evaluateNeed = (text, { independent = false, targetThing = 'ayuda' 
 // "quería un café" is the courteous imperfect, not a past tense, in a café
 const POLITE = /\bpor favor\b|\bporfa\b|\b(me )?(podes|puedes|puede|podrias|podria) (traer|dar)(me)?\b|\bquisiera\b|\bqueria\b|\b(me|nos) (da|das|pone|pones|trae|traes|regala|regalas|puede dar|puedes dar|podria dar|podrias dar|daria)\b|\bme gustaria\b|\bpara mi\b.*\bpor favor\b/
 
-export function evaluatePoliteRequest(text, { independent = false, targetThing = 'cafe' } = {}) {
+export function evaluatePoliteRequest(text, context = {}) {
+  const { independent = false, targetThing = 'cafe' } = context
   const r = base(independent)
   const f = fold(text)
   const thing = withArticleEs(targetThing, 'ind') || 'un café'
@@ -607,6 +626,9 @@ export function evaluatePoliteRequest(text, { independent = false, targetThing =
   }
   const mismatch = articleMismatch(f)
   if (mismatch) { r.naturalVersion = `${cap(mismatch.want)}, por favor.`; return miss(r, mismatch.type) }
+  // A named order has a required object. In an open café exchange
+  // the customer can order any of the items on the menu.
+  if (context.targetThing && named.length && !named.some(n => conceptOf(n.key) === conceptOf(targetThing))) return miss(r, 'es_wrong_thing')
   if (!POLITE.test(f)) {
     if (/\b(quiero|dame|deme|necesito)\b/.test(f) || named.length) return miss(r, 'es_missing_politeness', { confidence: 0.8 })
     return notEvaluable(r)
@@ -634,6 +656,8 @@ export function evaluateAnythingElse(text, { independent = false } = {}) {
   if (!f) return empty(r)
   const accents = ['más', 'sí']
   if (/\b(thanks|thank you)\b/.test(f)) return miss(r, 'es_english_reply')
+  if (/^nada otr[oa](?: gracias)?$/.test(f)) return miss(r, 'es_nothing_more')
+  if (/^(?:por ahora no|ya esta)(?: gracias)?$/.test(f)) return ok(r, text, { praise: 'es.praise.anything_else', variant: true })
   if (/^(no|nada|nada mas|eso es todo|es todo|no gracias|nada mas gracias|eso seria todo|no nada mas|asi esta bien|esta bien asi)\b/.test(f) && !/\bno quiero\b/.test(f)) {
     return ok(r, text, { praise: 'es.praise.anything_else', variant: true, accents })
   }
@@ -688,6 +712,13 @@ export function evaluateQuantity(text, { independent = false, targetThing = 'caf
     return words(f).length >= 3 ? notEvaluable(r) : miss(r, 'es_missing_number', { conclusive: false })
   }
   if (said !== targetCount) return miss(r, 'es_wrong_number')
+  if (/\b(?:botellas?|vasos?|tazas?) (?:agua|jugo|leche|cafe|te|zumo)\b/.test(f)) return miss(r, 'es_container_de')
+  if (quantityForm === 'with_object' && /^(?:(?:solo|solamente) (?:uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)|(?:uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez) por favor)$/.test(f)) {
+    const reply = ok(r, text, { praise: 'es.praise.number', variant: true })
+    reply.targetEvidence = false
+    reply.contextualReply = true
+    return reply
+  }
   if (quantityForm !== 'bare') {
     const named = nounsIn(f).filter(n => conceptOf(n.key) === conceptOf(targetThing))
     if (!named.length) {
@@ -750,7 +781,11 @@ export function evaluateIdentifyThing(text, { independent = false, targetThing =
 
 /* ================= A1: present tense, yo and tú (closed level) ================= */
 
-const LIFE_VERB = /\b(trabajo|estudio)\b/
+// Bound "trabajo"/"estudio" to a first-person construction, avoiding the
+// nouns in phrases such as "mi trabajo" and "el estudio".
+const LIFE_VERB = /^(?:(?:ahora|actualmente|pues|si|tambien) )?(?:yo )?(?:no )?(?:trabajo|estudio)\b/
+const PROGRESSIVE_LIFE = /^(?:yo )?estoy (?:trabajando|estudiando)\b/
+const RETIRED = /^(?:yo )?(?:estoy|soy) (?:jubilado|jubilada|retirado|retirada)$/
 const LIFE_INFINITIVE = /^(yo )?(trabajar|estudiar|vivir)\b/
 const PROFESSION = /\b(profesor|profesora|medico|medica|doctor|doctora|enfermero|enfermera|ingeniero|ingeniera|estudiante|camarero|camarera|cocinero|cocinera|abogado|abogada)\b/
 
@@ -761,11 +796,15 @@ export function evaluateSayLife(text, { independent = false } = {}) {
   if (!f) return empty(r)
   if (LIFE_INFINITIVE.test(f)) return miss(r, 'es_infinitive_verb')
   if (/^(yo )?(trabaja|estudia|trabajas|estudias)\b/.test(f)) return miss(r, 'es_conjugation_yo')
-  if (/^(yo )?(soy|estoy) (trabajo|estudio|trabajando|estudiando)\b/.test(f) && !/^estoy (trabajando|estudiando)\b/.test(f)) return miss(r, 'es_ser_plus_verb')
-  if (/^(yo )?soy (un|una) /.test(f) && PROFESSION.test(f)) { r.naturalVersion = 'Soy profesora.'; return miss(r, 'es_profession_article') }
+  if (/^(yo )?(soy|estoy) (trabajo|estudio|trabajando|estudiando)\b/.test(f) && !PROGRESSIVE_LIFE.test(f)) return miss(r, 'es_ser_plus_verb')
+  if (/^(yo )?soy (un|una) /.test(f) && PROFESSION.test(f)) {
+    const job = f.match(PROFESSION)[0]
+    r.naturalVersion = 'Soy ' + ({ medico: 'médico', medica: 'médica' }[job] || job) + '.'
+    return miss(r, 'es_profession_article')
+  }
   const mismatch = articleMismatch(f)
   if (mismatch) return miss(r, mismatch.type)
-  if (LIFE_VERB.test(f) || /^(yo )?soy\b/.test(f) && PROFESSION.test(f) || /^estoy (trabajando|estudiando)\b/.test(f)) {
+  if (LIFE_VERB.test(f) || /^(yo )?soy\b/.test(f) && PROFESSION.test(f) || PROGRESSIVE_LIFE.test(f) || RETIRED.test(f)) {
     return words(f).length <= 9 ? ok(r, text, { praise: 'es.praise.good', variant: !/^trabajo en una oficina$/.test(f) }) : notEvaluable(r)
   }
   if (looksEnglish(f)) return miss(r, 'es_english_reply')
@@ -810,8 +849,8 @@ export function evaluateAskLive(text, { independent = false } = {}) {
   if (!f) return empty(r)
   if (/\bdonde (tu )?vivir\b/.test(f)) return miss(r, 'es_infinitive_verb')
   if (/\bdonde (yo )?vivo\b/.test(f)) return miss(r, 'es_conjugation_tu')
-  if (/\bdonde (estas )?(tu )?viviendo\b/.test(f)) return ok(r, text, { praise: 'es.praise.ask_like', variant: true, accents: ['dónde'] })
-  if (/^(y )?(tu )?donde (vives|vive|vivis)( tu| usted)?( ahora)?$/.test(f) || /^(tu )?(vives|vive) (aqui|en [a-zñ]+)$/.test(f)) {
+  if (/\bdonde (estas (tu )?|esta (usted )?|estan )viviendo\b/.test(f)) return ok(r, text, { praise: 'es.praise.ask_like', variant: true, accents: ['dónde'] })
+  if (/^(y )?(tu )?donde (vives|vive|vivis)( tu| usted| vos)?( ahora)?$/.test(f) || /^(tu )?(vives|vive) (aqui|en [a-zñ]+)$/.test(f)) {
     return ok(r, text, { praise: 'es.praise.ask_like', variant: !/^donde vives$/.test(f), accents: ['dónde', 'aquí'] })
   }
   if (looksEnglish(f)) return miss(r, 'es_english_reply')
@@ -841,11 +880,13 @@ export function evaluateSayTime(text, { independent = false } = {}) {
   const f = fold(text)
   r.naturalVersion = 'Me levanto a las siete.'
   if (!f) return empty(r)
-  if (/\ba las una\b/.test(f)) { r.naturalVersion = 'A la una.'; return miss(r, 'es_hour_una') }
+  if (/\ba las (una|0?1)\b/.test(f)) { r.naturalVersion = 'A la una.'; return miss(r, 'es_hour_una') }
   if (/\ben las \w+/.test(f)) return miss(r, 'es_hour_prep')
   if (/\ba (siete|ocho|nueve|diez|once|doce|dos|tres|cuatro|cinco|seis|\d{1,2})\b/.test(f) && !/\ba las\b/.test(f)) return miss(r, 'es_hour_article')
   if (/\b(siete|ocho|nueve|diez|once|doce|dos|tres|cuatro|cinco|seis) en punto\b/.test(f) && !HOUR.test(f)) return miss(r, 'es_hour_article')
   if (/^(yo )?levanto\b/.test(f)) return miss(r, 'es_missing_me')
+  if (/\ba las (?:0+|2[4-9]|[3-9]\d|\d{3,})\b/.test(f) || /:\d{2}/.test(text) && !/^\D*\d{1,2}:[0-5]\d(?:\D|$)/.test(text)) return notEvaluable(r)
+  if (/\ba la 0?1\b/.test(f)) return ok(r, text, { praise: 'es.praise.good', variant: true })
   if (HOUR.test(f)) return words(f).length <= 10 ? ok(r, text, { praise: 'es.praise.good', variant: !/^me levanto a las siete$/.test(f) }) : notEvaluable(r)
   if (looksEnglish(f)) return miss(r, 'es_english_reply')
   return notEvaluable(r)
@@ -955,7 +996,7 @@ const KNOWN_VARIANTS = {
   es_express_dislike: [/^(a mi )?no me gusta$/, /^odio (el|la|los|las) /],
   es_express_like: [/\bme (flipa|mola|fascina|encanta)\b/],
   es_ask_like: [/\bte (mola|flipa|encanta)\b/],
-  es_goodbye: [/\b(chaito|chau|chao)\b/],
+  es_goodbye: [/\b(chaito|chau|chao)\b/, /^(?:que (?:te|le|les) vaya bien|(?:te veo|nos vemos) (?:luego|mañana))$/],
   es_ask_what: [/^esto que es$/],
   es_answer_wellbeing: [/^(estoy )?(nervios[oa]|content[oa]|feliz|aburrid[oa]|enferm[oa]|ocupad[oa])$/],
   es_want: [/^(un |una )?(agua|cafe|te|jugo|zumo)( por favor)?$/],

@@ -182,6 +182,11 @@ const ok = () => { n++ }
 //    Read from index.html: the `index-` prefix stopped identifying the entry
 //    when a content chunk built from `episodes/index.js` took the same shape.
 const html = readFileSync(join(OUT, 'index.html'), 'utf8')
+const policy = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/i)
+assert.ok(policy && policy.index < html.indexOf('<script'), 'connect policy must precede scripts')
+// Vite escapes single quotes in double-quoted attributes. Decode only its
+// apostrophe entity and still require the full, anchored directive.
+assert.match(policy[1].replaceAll('&#39;', "'"), /^connect-src 'self'( https:\/\/[a-z0-9]{20}\.[a-z]+\.co)?$/)
 const scripts = [...html.matchAll(/<script[^>]+src="\/assets\/([^"]+\.js)"/g)].map(m => m[1])
 assert.equal(scripts.length, 1, `the page should load one entry chunk, it loads ${scripts.length}`)
 const entries = scripts
@@ -239,7 +244,7 @@ for (const [loc, probe] of LOCALE_PROBES) {
 ok()
 
 // 4) secondary screens and the practice surface are split out
-for (const name of ['ConversationRoom', 'EpisodeShell', 'SessionRunner', 'MemoryGarden', 'ConversationArchive', 'LanguageIdentity', 'Pricing', 'AuthFlow', 'SetupFlow']) {
+for (const name of ['ChatsView', 'ConversationRoom', 'EpisodeShell', 'SessionRunner', 'MemoryGarden', 'ConversationArchive', 'LanguageIdentity', 'Pricing', 'AuthFlow', 'SetupFlow']) {
   assert.equal(find(new RegExp(`^${name}-.*\\.js$`)).length, 1, `${name} should be its own chunk`)
 }
 ok()
@@ -325,6 +330,11 @@ for (const img of chatto) {
   assert.ok(statSync(join(DIST, img)).size < 200 * 1024, `Chatto asset too large: ${img}`)
 }
 ok()
+
+if (process.env.GITHUB_ACTIONS === 'true' || process.env.LC_QA_CHROME === '1') {
+  const { checkInbox } = await import('./check-inbox-browser.mjs')
+  await checkInbox(FRONTEND)
+}
 
 const totalKb = files.reduce((sum, f) => sum + sizeKb(f), 0)
 console.log(`check-bundle-boundaries — OK  (${n} boundary groups; entry ${entryKb.toFixed(1)} kB, ${files.length} JS chunks, ${totalKb.toFixed(1)} kB total)`)

@@ -93,7 +93,7 @@ function ChatRow({ avatar, title, preview, stamp, unread, onClick, lang }) {
  */
 export function ChatsView({ compact = false, activeId = null, onOpenThread }) {
   const {
-    t, messages, navigateTo, startEpisode, setMobileSheet,
+    t, activeCourse, messages, navigateTo, startEpisode, setMobileSheet,
     localProgress, nativeLanguageInfo, episodeArcVersion,
   } = useApp()
   const [query, setQuery] = useState('')
@@ -129,7 +129,17 @@ export function ChatsView({ compact = false, activeId = null, onOpenThread }) {
 
   const archiveCount = (localProgress?.sessions || []).length
 
-  const threads = [
+  const threads = activeCourse === 'es' ? [
+    {
+      id: 'lingua',
+      avatar: <LinguaAvatar size={46} online />,
+      title: t('courseChatTitle'),
+      preview: t('courseSpanishLevel'),
+      stamp: '',
+      unread: 0,
+      onClick: () => navigateTo('practice'),
+    },
+  ] : [
     {
       id: 'lingua',
       avatar: <LinguaAvatar size={46} online />,
@@ -215,7 +225,7 @@ export function ChatsView({ compact = false, activeId = null, onOpenThread }) {
       {/* Search: one field, over the rows, exactly where the frame puts it. */}
       <div className={compact ? 'px-3 pt-3 pb-2' : 'px-4 pb-3'}>
         <label className="flex items-center gap-2 rounded-2xl px-3"
-          style={{ background: 'var(--surface-sunk)', border: '1px solid var(--border)', minHeight: 42 }}>
+          style={{ background: 'var(--surface-sunk)', border: '1px solid var(--border)', minHeight: 44 }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7" /><line x1="16.5" y1="16.5" x2="21" y2="21" />
           </svg>

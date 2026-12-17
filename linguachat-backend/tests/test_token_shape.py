@@ -65,3 +65,14 @@ def test_what_the_backend_would_refuse_is_named(monkeypatch, capsys, changes, re
 def test_rubbish_is_not_a_token(monkeypatch, capsys):
     code, out = _run(monkeypatch, capsys, "not-a-token")
     assert code == 1 and "not a JWT" in out
+
+
+@pytest.mark.parametrize("changes", [
+    {"role": "private-marker"}, {"aud": "private-marker"}, {"session_id": ""},
+    {"iat": None}, {"exp": 8200}, {"iss": "https://private-marker.example.invalid/private-marker"},
+    {"amr": "private-marker"}, {"is_anonymous": "private-marker"},
+])
+def test_diagnostic_redacts_untrusted_claims(monkeypatch, capsys, changes):
+    code, out = _run(monkeypatch, capsys, _token(**changes))
+    assert code == 1
+    assert "private-marker" not in out

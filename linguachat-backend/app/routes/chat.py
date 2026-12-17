@@ -1,7 +1,8 @@
 import hashlib
+import os
 import re
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -9,13 +10,14 @@ from ai.chat_evaluation import safe_assistance
 from ai.engine import generate_response
 from ai import es_tutor, guided_tutor
 from ai.guided_scope import activity_reply, guided_mode, in_scope, neutral_reply
-from ai.provider_policy import real_provider_allowed
+from ai.local_engine import RETRIEVAL_ITEMS
+from ai.remote_budget import remote_scope
 from ai.scenarios import scenario_list
 from ai.safety import ALLOW, assess, assess_turn, log_verdict, safety_reply, screen_reply
 from ai.schemas import ChatMode, ChatResult, LanguageInfo, LanguageLevel, LearningAction, MissionContext
 from ai.tutor_i18n import say
-from app.auth.token_verify import verified_subject
-from app.services.memory import conversation_memory
+from app.auth.account_limits import admitted_subject
+from app.services.memory import EMAIL_PATTERN, LONG_NUMBER_PATTERN, SECRET_PATTERN, conversation_memory
 
 
 router = APIRouter()
@@ -91,6 +93,13 @@ SHARED_SESSION = "local-session"
 # A conversation id is the only key to its memory, so it must be unguessable:
 # the app sends "session-<uuid>". Anything shorter is served, never remembered.
 MIN_MEMORY_ID_LENGTH = 24
+
+
+def _stateless(request: Request, subject: str | None) -> bool:
+    """Only local development supports conversation IDs without verified identity."""
+    return subject is None and (
+        getattr(request.app.state, "stateless_public", False) or os.getenv("VERCEL") == "1"
+    )
 
 
 def _memory_id(session_id: str, subject: str | None) -> str:
@@ -224,7 +233,7 @@ def _safe_topic_facet(value) -> str | None:
 MEMORY_RULES = {"past_irregular", "past_marker", "third_person", "article"}
 MEMORY_STATUSES = {"observed", "recurring", "improving", "holding"}
 MEMORY_STRATEGIES = {"brief_explanation", "contrast_example", "guided_retrieval"}
-_MEMORY_WORD = re.compile(r"^[a-z]{1,20}$")
+_MEMORY_BASES = {rule: {base for base, _ in items} for rule, items in RETRIEVAL_ITEMS.items()}
 
 
 def _safe_learning_memory(value) -> list[dict]:
@@ -233,15 +242,21 @@ def _safe_learning_memory(value) -> list[dict]:
         return []
     safe, seen = [], set()
     for item in value[:8]:
-        if not isinstance(item, dict) or item.get("rule") not in MEMORY_RULES or item["rule"] in seen:
+        if not isinstance(item, dict) or not isinstance(item.get("rule"), str):
+            continue
+        if item["rule"] not in MEMORY_RULES or item["rule"] in seen:
             continue
         seen.add(item["rule"])
         entry = {"rule": item["rule"], "due": item.get("due") is True}
-        if item.get("status") in MEMORY_STATUSES:
+        if isinstance(item.get("status"), str) and item["status"] in MEMORY_STATUSES:
             entry["status"] = item["status"]
-        if item.get("preferred_strategy") in MEMORY_STRATEGIES:
+        if isinstance(item.get("preferred_strategy"), str) and item["preferred_strategy"] in MEMORY_STRATEGIES:
             entry["preferred_strategy"] = item["preferred_strategy"]
-        bases = [b for b in (item.get("bases") or []) if isinstance(b, str) and _MEMORY_WORD.match(b)]             if isinstance(item.get("bases"), list) else []
+        choices = _MEMORY_BASES.get(item["rule"], set())
+        words = item.get("bases")
+        bases = list(dict.fromkeys(
+            word for word in words[:12] if isinstance(word, str) and word in choices
+        )) if isinstance(words, list) else []
         if bases:
             entry["bases"] = bases[:12]
         safe.append(entry)
@@ -260,9 +275,11 @@ def _safe_optional_context(value) -> dict:
     for key in ALLOWED_OPTIONAL_CONTEXT:
         raw = value.get(key)
         if isinstance(raw, str):
-            text = raw.strip()[:40]
-            if text:
-                safe[key] = text
+            text = raw.strip()
+            if text and not any(pattern.search(text[:360]) for pattern in (
+                EMAIL_PATTERN, SECRET_PATTERN, LONG_NUMBER_PATTERN
+            )):
+                safe[key] = text[:40]
     topic = _safe_topic(value.get("topic"))
     if topic:
         safe["topic"] = topic
@@ -326,10 +343,10 @@ def _history_is_safe(item) -> bool:
 
 
 @router.post("/chat", response_model=ChatResult)
-def chat(req: ChatRequest, response: Response, subject: str | None = Depends(verified_subject)):
+def chat(req: ChatRequest, response: Response, request: Request, subject: str | None = Depends(admitted_subject)):
     session_id = req.session_id.strip()
     # "" is never written, so a shared id reads and keeps nothing
-    memory_id = _memory_id(session_id, subject)
+    memory_id = "" if _stateless(request, subject) else _memory_id(session_id, subject)
     message = req.message.strip()
 
     try:
@@ -407,12 +424,13 @@ def chat(req: ChatRequest, response: Response, subject: str | None = Depends(ver
             "assistance": safe_assistance(req.assistance),
         }
 
-        generated = generate_response(
-            user_message=message,
-            level=req.level,
-            user_profile=user_profile,
-            history=history,
-        )
+        with remote_scope(subject, getattr(request.app.state, "reserve_ai", None)):
+            generated = generate_response(
+                user_message=message,
+                level=req.level,
+                user_profile=user_profile,
+                history=history,
+            )
         result = generated.response
         result.detected_language = result.detected_language or native_language
         result.target_language = result.target_language or target_language
@@ -467,13 +485,15 @@ class ForgetRequest(BaseModel):
 
 
 @router.post("/chat/forget")
-def forget(req: ForgetRequest, subject: str | None = Depends(verified_subject)):
+def forget(req: ForgetRequest, request: Request, subject: str | None = Depends(admitted_subject)):
     """Erase what the server remembers of these conversations, now.
 
     Holding a conversation id is what lets a client continue it, so the same id
     is enough to end it (with verified sign-in, the same id and the same account).
     Answers only how many were held: no content, ever.
     """
+    if _stateless(request, subject):
+        return {"forgotten": 0}
     ids = [sid.strip() for sid in req.session_ids if isinstance(sid, str) and 0 < len(sid.strip()) <= 128]
     if subject is not None:
         ids = [_memory_id(sid, subject) for sid in ids]

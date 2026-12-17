@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { currentLease, validLocalLease } from '../../auth/localLease.js'
 import { useApp } from '../../context/AppContext'
 import { LinguaAvatar } from '../ui/LinguaAvatar'
 import { ListeningTurn } from './ListeningTurn.jsx'
@@ -19,6 +20,10 @@ const lineId = (() => { let n = 0; return (prefix) => `${prefix}-${++n}` })()
 
 export function ScenarioPractice({ courseId = 'en', targetLanguage = 'en', onExit }) {
   const { t, nativeLanguageInfo, interfaceLanguageInfo, sessionId } = useApp()
+  // Only compare the session generation. Guided scenarios keep no learner data.
+  const [lease] = useState(() => currentLease())
+  const current = () => validLocalLease(undefined, lease)
+  const turn = useRef(0)
   const [list, setList] = useState(null)
   const [active, setActive] = useState(null)
   const [state, setState] = useState(null)
@@ -37,6 +42,9 @@ export function ScenarioPractice({ courseId = 'en', targetLanguage = 'en', onExi
   useEffect(() => { try { endRef.current?.scrollIntoView({ block: 'end' }) } catch { /* noop */ } }, [lines])
 
   function open(item) {
+    turn.current++
+    setAssisted(false)
+    setSending(false)
     setActive(item)
     setState({ id: item.id, step: 0, attempt: 0, done: false })
     setLines([{ id: lineId('l'), role: 'lingua', text: item.opening, target: true }])
@@ -44,7 +52,8 @@ export function ScenarioPractice({ courseId = 'en', targetLanguage = 'en', onExi
   }
 
   async function submit(text) {
-    if (!text || sending || !state || state.done) return
+    if (!text || sending || !state || state.done || !current()) return
+    const ticket = ++turn.current
     setLines(list => [...list, { id: lineId('u'), role: 'user', text }])
     setDraft(''); setSending(true)
     const reply = await sendChatMessage({
@@ -54,6 +63,7 @@ export function ScenarioPractice({ courseId = 'en', targetLanguage = 'en', onExi
       scenario: { id: state.id, step: state.step, attempt: state.attempt },
       assistance: assisted ? 'suggestion_sent' : 'none',
     })
+    if (ticket !== turn.current || !current()) return
     setAssisted(false); setSending(false)
     if (reply.scenario) setState(reply.scenario)
     setLines(list => [...list, {
@@ -64,6 +74,7 @@ export function ScenarioPractice({ courseId = 'en', targetLanguage = 'en', onExi
     }])
   }
 
+  if (!current()) return null
   const header = (
     <div className="rounded-2xl px-4 py-3 mb-4 flex items-center justify-between gap-3" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
       <div style={{ minWidth: 0 }}>
@@ -71,7 +82,7 @@ export function ScenarioPractice({ courseId = 'en', targetLanguage = 'en', onExi
         <p style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.45 }}>{t('scenarioNotice')}</p>
         <p style={{ fontSize: 11, color: 'var(--muted)', lineHeight: 1.45, marginTop: 3 }}>{t('chatSafetyNote')}</p>
       </div>
-      <button type="button" onClick={() => (active ? setActive(null) : onExit?.())} className="tool-chip flex-shrink-0">{active ? t('scenarioOther') : t('scenarioBack')}</button>
+      <button type="button" onClick={() => (active ? (turn.current++, setActive(null)) : onExit?.())} className="tool-chip flex-shrink-0">{active ? t('scenarioOther') : t('scenarioBack')}</button>
     </div>
   )
 

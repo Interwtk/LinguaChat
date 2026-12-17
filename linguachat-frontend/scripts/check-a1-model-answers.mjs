@@ -9,7 +9,9 @@
  * so neither defect could show there. A1 stays closed.
  */
 import assert from 'node:assert/strict'
-import { evaluateFree, numberWords } from '../src/learning/engine/responseEvaluation.js'
+import { readFileSync } from 'node:fs'
+import { evaluateEpisodeResponse } from '../src/learning/engine/hybridEvaluation.js'
+import { evaluateFree, numberWords, writtenIntent, evaluateWrittenStep, agreesWithSubject } from '../src/learning/engine/responseEvaluation.js'
 
 const episodes = new Map()
 const collect = (module) => { for (const value of Object.values(module)) for (const e of (Array.isArray(value) ? value : [value])) if (e?.id && Array.isArray(e.steps)) episodes.set(e.id, e) }
@@ -25,12 +27,8 @@ const ctxOf = (step) => ({
   abilityForm: step.abilityForm, arrangeStage: step.arrangeStage, canDoId: step.canDoId, name: 'Ana', partner: 'Maya',
 })
 
-/*
- * Known and open, each with its reason. The check fails if one is fixed and still
- * listed, so the list can only shrink. D2's fix changes the generated curriculum
- * skeleton, which the product guarantees protect against main: it waits for the owner.
- */
-const KNOWN_OPEN = { 'see_you_on_friday:2': 'D2: evalKind ask_wellbeing for "How are you?"; fixing it edits a protected generated file' }
+// Verify the same effective rubric used by keyboard and button submission.
+const KNOWN_OPEN = {}
 
 let models = 0
 for (const ep of episodes.values()) {
@@ -39,7 +37,7 @@ for (const ep of episodes.values()) {
     models++
     const key = `${ep.id}:${i}`
     check(`${key} accepts its own model`, () => {
-      const verdict = evaluateFree(step.evalKind, resolve(step.suggestionEn), { ...ctxOf(step), canDoId: ep.canDoId })
+      const verdict = evaluateFree(writtenIntent(step), resolve(step.suggestionEn), { ...ctxOf(step), canDoId: ep.canDoId })
       if (KNOWN_OPEN[key]) assert.equal(verdict.completedObjective, false, `${key} is fixed: remove it from KNOWN_OPEN`)
       else assert.ok(verdict.completedObjective, `${key} rejects "${step.suggestionEn}" (${verdict.errorType})`)
     })
@@ -76,6 +74,83 @@ check('the wellbeing step accepts its own answer and its variants', () => {
   for (const text of ['I’m good, thanks.', 'Good, thanks!', 'Fine, thanks.', "I'm fine, thank you."]) {
     assert.ok(evaluateFree('answer_wellbeing', text, { independent: true }).completedObjective, text)
   }
+})
+check('a question is still required unless all role-play cues support answering', () => {
+  const changed = [...episodes.values()].flatMap(ep => ep.steps.map((step, i) =>
+    ({ step, key: ep.id + ':' + i }))).filter(({ step }) => step.evalKind !== writtenIntent(step))
+  assert.deepEqual(changed.map(entry => entry.key), ['see_you_on_friday:2'])
+  const { step } = changed[0]
+  assert.equal(writtenIntent(step), 'answer_wellbeing')
+  assert.equal(evaluateFree('ask_wellbeing', 'I am good, thanks.').completedObjective, false)
+  for (const change of [{ itemIds: [] }, { format: 'recall' }, { promptEn: 'Hi!' }, { suggestionEn: 'How are you?' }]) {
+    assert.equal(writtenIntent({ ...step, evalKind: 'ask_wellbeing', ...change }), 'ask_wellbeing')
+  }
+})
+
+for (const [kind, right, wrong] of [
+  ['state_life_fact', ["I'm a doctor.", 'I’m a nurse.', 'I am an engineer.', "I'm retired.", "I don't work.", 'I am studying.'], ['I am a book.', 'He is a doctor.']],
+  ['introduce_person', ['This is Ana.', 'This is my friend Alex.', 'Meet María.', 'Here is Max.'], ['This is a book.', 'This is the station.', 'Here is a pen.', 'This is.']],
+  ['state_person_fact', ['Mia is my classmate.', 'Ben is my classmate.', 'Ana is a student.'], ['He is.', 'I am a student.', 'It is my friend.']],
+  ['ask_location', ["Where’s Lima?", 'Where is the station?', 'Excuse me, where are the keys?'], ['Where are you from?', 'Where is Mia from?', 'Excuse me, where is?', 'Where is the?']],
+]) {
+  for (const [expected, examples] of [[true, right], [false, wrong]]) for (const text of examples) {
+    check(kind, () => assert.equal(evaluateFree(kind, text, { independent: true }).completedObjective, expected, text))
+  }
+}
+check('feedback does not echo common literal translations as model English', () => {
+  assert.equal(evaluateFree('state_life_fact', 'I work in home.').naturalVersion, 'I work at home.')
+  assert.equal(evaluateFree('state_life_fact', 'I study in the university.').naturalVersion, 'I study at university.')
+  assert.equal(evaluateFree('ask_life_fact', 'Do you work in home?').naturalVersion, 'Do you work at home?')
+})
+const shared = JSON.parse(readFileSync(new URL('./fixtures/written-intents.json', import.meta.url), 'utf8'))
+for (const [kind, text, expected] of shared) {
+  check('API parity ' + kind, () => {
+    const result = evaluateFree(kind, text, { independent: true })
+    assert.equal(result.completedObjective, expected, text)
+    assert.equal(result.retryRequired, !expected, text)
+  })
+}
+// Exercise the actual async router as well as the synchronous preview.
+const steps = [...episodes.values()].flatMap(episode => episode.steps.map(step => ({ episode, step })))
+let escalations = 0
+async function grade(entry, learnerResponse) {
+  assert.ok(entry, 'expected a real A1 exchange')
+  const { step, episode } = entry
+  const preview = evaluateWrittenStep(step, learnerResponse, ctxOf(step))
+  const verdict = await evaluateEpisodeResponse({ ...ctxOf(step), step, episode, learnerResponse, learnerName: 'Ana',
+    remote: async () => { escalations++; return null } })
+  assert.equal(verdict.completedObjective, preview.completedObjective)
+  assert.equal(verdict.source, 'deterministic')
+  assert.equal(verdict.completedObjective, true)
+  return verdict
+}
+const reply = steps.find(({ step }) => writtenIntent(step) !== step.evalKind)
+assert.equal(writtenIntent(reply.step), 'answer_wellbeing')
+await grade(reply, 'I’m good, thanks.')
+const find = key => steps.find(({ step }) => step.instructionKey === key)
+for (const [instruction, answer] of [
+  ['ep26GreetInstruction', 'Hi!'], ['ep26GreetInstruction', 'Good to see you too!'],
+  ['ep38GreetInstruction', 'Hello again.'], ['ep38LikeInstruction', 'Sounds good!'],
+  ['ep32PreferInstruction', 'The apple.'], ['ep32PreferInstruction', 'This one.'],
+  ['ep34PositiveInstruction', 'Yes, I can.'], ['ep34NegativeInstruction', 'Sorry, I can’t.'],
+  ['ep36AbilityInstruction', 'Yes, I can come.'],
+]) {
+  const verdict = await grade(find(instruction), answer)
+  assert.equal(verdict.targetEvidence, false)
+  assert.equal(verdict.masteryEvidence.independent, false)
+  assert.equal(verdict.contextualReply, true)
+  passed++
+}
+assert.equal(escalations, 0)
+check('short answers do not waive another task or polarity', () => {
+  for (const [key, answer] of [['ep34NegativeInstruction', 'Yes, I can.'], ['ep34PositiveInstruction', "No, I can't."]]) {
+    assert.equal(evaluateWrittenStep(find(key).step, answer).completedObjective, false)
+  }
+  assert.ok(!evaluateWrittenStep({ type: 'free_reply', evalKind: 'introduction', promptEn: 'What is your name?' }, 'Hi!').completedObjective)
+  const { step } = find('ep31BlankInstruction')
+  assert.equal(agreesWithSubject(step, 'is'), false)
+  assert.equal(agreesWithSubject(step, 'are'), true)
+  assert.equal(agreesWithSubject({ ...step, after: ' it?', expects: 'is' }, 'is'), true)
 })
 assert.ok(models >= 50, `measured ${models} model answers`)
 console.log(`check-a1-model-answers: ${passed} passed, 0 failed (${models} model answers, ${Object.keys(KNOWN_OPEN).length} known and open: ${Object.keys(KNOWN_OPEN).join(', ')})`)
