@@ -52,7 +52,7 @@ function checkOutput(root) {
 }
 
 export function publicBuildGuard() {
-  let output
+  let output, connections
   return {
     name: 'linguachat-public-boundary',
     enforce: 'post',
@@ -60,6 +60,16 @@ export function publicBuildGuard() {
       validatePublicInputs(config.env, config.command === 'serve')
       if (config.build.sourcemap) refuse()
       output = config.build.outDir
+      if (config.command === 'build') {
+        const url = config.env.VITE_SUPABASE_URL
+        connections = "connect-src 'self'" + (url ? ' ' + new URL(url).origin : '')
+      }
+    },
+    transformIndexHtml() {
+      if (connections) return [{
+        tag: 'meta', injectTo: 'head-prepend',
+        attrs: { 'http-equiv': 'Content-Security-Policy', content: connections },
+      }]
     },
     generateBundle(_, bundle) {
       for (const [name, file] of Object.entries(bundle)) {

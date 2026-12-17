@@ -109,7 +109,11 @@ function scopedKeys(storage, lease) {
   const keys = []
   for (let i = 0; i < storage.length; i++) {
     const key = storage.key(i)
-    if (prefix ? key?.startsWith(prefix) : key?.startsWith('lc2-') && !key.startsWith(NAMESPACE_PREFIX) && !key.startsWith(HEAD_PREFIX)) keys.push(prefix ? key.slice(prefix.length) : key)
+    if (prefix ? !key?.startsWith(prefix) : !key?.startsWith('lc2-')) continue
+    const logical = prefix ? key.slice(prefix.length) : key
+    if (!logical.startsWith('lc2-') || [OWNER_KEY, GENERATION_KEY, 'lc2-auth'].includes(logical)
+      || [NAMESPACE_PREFIX, HEAD_PREFIX, 'lc2-account-cache:'].some(p => logical.startsWith(p))) continue
+    keys.push(logical)
   }
   return validLocalLease(storage, lease) ? keys : []
 }
@@ -125,6 +129,7 @@ export const learnerStorage = {
 export function captureLearnerAccess(storage = browserStorage(), lease = currentLease(storage)) {
   return {
     valid: () => validLocalLease(storage, lease),
+    matchesOwner: id => validLocalLease(storage, lease) && JSON.parse(lease)[0] === encodeURIComponent(id),
     // The account's own learner keys under this lease (empty once revoked).
     keys: () => scopedKeys(storage, lease),
     bind(value) {

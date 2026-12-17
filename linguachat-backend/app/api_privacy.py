@@ -1,15 +1,33 @@
 """Shared limits and privacy defaults for both FastAPI entry points."""
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from starlette.datastructures import MutableHeaders
+from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import JSONResponse
 
 MAX_BODY_BYTES = 256 * 1024
 
 
+def _reject_mutation(scope, trusted):
+    headers = Headers(scope=scope)
+    if any(len(headers.getlist(key)) > 1 for key in ("origin", "host", "sec-fetch-site", "content-type")):
+        return 403
+    origin = headers.get("origin")
+    site = headers.get("sec-fetch-site")
+    # Browsers set these headers. Non-browser requests still need normal auth.
+    if origin is not None or site is not None:
+        host = headers.get("host", "")
+        same = host and origin == "https://" + host and site in (None, "same-origin")
+        if not same and origin not in trusted:
+            return 403
+        if headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+            return 415
+    return None
+
+
 class ApiPrivacy:
-    def __init__(self, app):
+    def __init__(self, app, trusted):
         self.app = app
+        self.trusted = trusted
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -23,6 +41,12 @@ class ApiPrivacy:
                 headers["Referrer-Policy"] = "no-referrer"
                 headers["X-Frame-Options"] = "DENY"
             await send(message)
+
+        if scope["method"] not in {"GET", "HEAD", "OPTIONS"}:
+            status = _reject_mutation(scope, self.trusted)
+            if status:
+                error = JSONResponse({"detail": "request_rejected"}, status_code=status)
+                return await error(scope, receive, private_send)
 
         # Count actual bytes, including chunked requests. Never hand an
         # oversized body to a JSON parser, a verifier or the tutor.
@@ -58,6 +82,15 @@ async def invalid_input(_request: Request, _error: RequestValidationError):
     return JSONResponse({"detail": "invalid_request"}, status_code=422)
 
 
-def protect_api(app: FastAPI):
-    app.add_middleware(ApiPrivacy)
+async def unavailable(_request: Request, _error: Exception):
+    # Starlette renders unhandled exceptions outside user middleware.
+    return JSONResponse({"detail": "request_failed"}, status_code=500, headers={
+        "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY",
+    })
+
+
+def protect_api(app: FastAPI, *, trusted=()):
+    app.add_middleware(ApiPrivacy, trusted=frozenset(trusted))
+    app.add_exception_handler(Exception, unavailable)
     app.add_exception_handler(RequestValidationError, invalid_input)

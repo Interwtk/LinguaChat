@@ -56,7 +56,7 @@ app.add_middleware(
     expose_headers=["X-LinguaChat-Provider"],
 )
 
-protect_api(app)
+protect_api(app, trusted=allowed_origins)
 app.include_router(chat_router)
 app.include_router(learning_router)
 app.include_router(premium_router)

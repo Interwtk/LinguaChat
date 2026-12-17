@@ -99,3 +99,40 @@ def test_cors_and_non_sensitive_validation():
         assert "access-control-allow-credentials" not in answer.headers
     assert _status().headers["x-content-type-options"] == "nosniff"
     assert _chat().headers["referrer-policy"] == "no-referrer"
+
+
+@pytest.mark.parametrize("origin,site,code", [
+    ("https://other.invalid", "cross-site", 403),
+    ("https://other.testserver", "same-site", 403),
+    ("null", "same-origin", 403),
+    ("https://testserver", "same-origin", 401),
+    ("http://localhost:5173", "cross-site", 401),
+])
+def test_browser_write_reaches_auth_only_for_trusted_origins(origin, site, code, required):
+    headers = {"Origin": origin, "Sec-Fetch-Site": site}
+    reply = client.post("/chat", headers=headers, json={"message": "private-fixture"})
+    assert reply.status_code == code and "private-fixture" not in reply.text
+    assert reply.headers["cache-control"] == "private, no-store"
+
+
+def test_reject_duplicate_origins_and_simple_form_posts():
+    assert client.post("/chat", headers=[("Origin", "https://testserver")] * 2, json={}).status_code == 403
+    assert client.post("/chat", headers={"Origin": "https://testserver"}, data={"message": "x"}).status_code == 415
+    assert client.post("/chat", headers={"Sec-Fetch-Site": "cross-site"}, json={}).status_code == 403
+
+
+def test_unhandled_failure_is_also_private():
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app.api_privacy import protect_api
+
+    app = FastAPI()
+    protect_api(app)
+
+    @app.get("/fixture")
+    def broken():
+        raise RuntimeError("private-fixture")
+
+    reply = TestClient(app, raise_server_exceptions=False).get("/fixture")
+    assert reply.status_code == 500 and "private-fixture" not in reply.text
+    assert "no-store" in reply.headers["cache-control"]

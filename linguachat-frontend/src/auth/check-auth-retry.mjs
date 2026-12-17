@@ -384,6 +384,21 @@ for (const next of [null, account('b', 'second')]) {
   })
 }
 
+await scenario('temporary authority outages keep the current account and refresh budget', async () => {
+  noteSession(account('a', 'first'))
+  let renewals = 0
+  registerSessionRefresher(async () => { renewals++; return account('a', 'second') })
+  const seen = signIns()
+  const { calls, fetchImpl } = api((token, n) => [503, 503, 200, 401, 503, 200][n - 1])
+  for (const status of [503, 503, 200, 503, 200]) {
+    const result = await authorizedFetch('/api/premium/status', {}, { env: ON, fetchImpl })
+    assert.equal(result.status, status)
+  }
+  assert.equal(renewals, 1)
+  assert.equal(seen.count, 0)
+  assert.deepEqual(calls.map(c => c.token), ['first', 'first', 'first', 'first', 'second', 'second'])
+})
+
 // Compile the real API adapter and token module together. Only a synthetic
 // request is allowed, including for the build with the opt-in flag set.
 for (const enabled of [false, true]) {

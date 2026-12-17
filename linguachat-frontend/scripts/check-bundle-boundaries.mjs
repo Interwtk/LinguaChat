@@ -182,6 +182,9 @@ const ok = () => { n++ }
 //    Read from index.html: the `index-` prefix stopped identifying the entry
 //    when a content chunk built from `episodes/index.js` took the same shape.
 const html = readFileSync(join(OUT, 'index.html'), 'utf8')
+const policy = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/i)
+assert.ok(policy && policy.index < html.indexOf('<script'), 'connect policy must precede scripts')
+assert.match(policy[1], /^connect-src 'self'( https:\/\/[a-z0-9]{20}\.[a-z]+\.co)?$/)
 const scripts = [...html.matchAll(/<script[^>]+src="\/assets\/([^"]+\.js)"/g)].map(m => m[1])
 assert.equal(scripts.length, 1, `the page should load one entry chunk, it loads ${scripts.length}`)
 const entries = scripts
