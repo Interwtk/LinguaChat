@@ -17,7 +17,7 @@
  * mark mastery and its free prose is not injected into the localized UI; the
  * learner model decides mastery from the returned evidence.
  */
-import { evaluateFree, shouldEscalate } from './responseEvaluation.js'
+import { writtenIntent, evaluateWrittenStep, shouldEscalate } from './responseEvaluation.js'
 import { isIndependentEvidence } from './scaffolding.js'
 
 const PRAISE = {
@@ -339,7 +339,7 @@ function buildRemotePayload(params, kind) {
 
 export async function evaluateEpisodeResponse(params) {
   const { step, learnerResponse, learnerName, scaffoldLevel, assistanceUsed = false, turnContext = null, place = '', targetNoun = '', targetThing = '', activity = '', partner = '', repairKind = '', meaningWord = '', quantityForm = '', timeForm = '', usualTime = '', targetCount = null, placeName = '', relationHint = '', abilityForm = '', arrangeStage = '', praisePrefix = '', expected = '', narrativeForm = '', tone = '', situationForm = '', role = '', subtype = '', registerCheck = false, expectedRegister = '', discourseCoherenceCheck = false, sourceText = '', canDoId = '', conversationHistory = [], spanTurns = [], signal, remote } = params
-  const kind = step?.evalKind
+  const kind = writtenIntent(step)
   /*
    * Whether this counts as unaided production, used only to choose the wording
    * of the praise. It comes from what the learner DID — the caller decides, and
@@ -352,7 +352,7 @@ export async function evaluateEpisodeResponse(params) {
     : isIndependentEvidence({ step, assistanceUsed, correct: true })
   // The same context the caller previewed with, so the shown verdict and the
   // model answer can never disagree about what this episode is about.
-  const local = evaluateFree(kind, learnerResponse, {
+  const local = evaluateWrittenStep(step, learnerResponse, {
     name: learnerName, independent, turnContext, place,
     ...(targetNoun ? { targetNoun } : {}),
     ...(targetThing ? { targetThing } : {}),

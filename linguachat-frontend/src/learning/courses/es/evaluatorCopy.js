@@ -38,6 +38,13 @@ export const ES_EVALUATOR_COPY = {
     'es.praise.ask_what': 'Good question!',
     'es.praise.identify': 'Correct!',
 
+    'es.err.es_formal_address': 'With “usted”, use “está”. With “tú”, use “estás”.',
+    'es.err.es_place_article': 'This country name can follow “de” directly. For example, “Soy de Canadá”.',
+    'es.err.es_speed_order': 'Put “más” before “despacio” to ask someone to slow down.',
+    'es.err.es_need_help': '“Necesito ayudar” means “I need to help”. To ask for help, use the noun “ayuda”.',
+    'es.err.es_count_article': 'For one item, put “un” or “una” before its name.',
+    'es.err.es_nothing_more': 'Use “nada más” to say “nothing else”.',
+    'es.err.es_container_de': 'Join a container and its contents with “de”, as in “una botella de agua”.',
     'es.err.empty': 'Write your answer in the box first.',
     'es.err.es_not_evaluable': 'I can’t check that answer reliably yet, so it doesn’t count against you. For this step, try the pattern from the lesson:',
     'es.err.es_english_reply': 'That’s English. Try it in Spanish:',

@@ -38,6 +38,24 @@ for (const [index, c] of cases.entries()) {
   if (c.want === 'err' && got === 'ok') missed.push(`${c.kind}: ${c.text}`)
   assert.ok(!/\bTé gusta|\bté gusta|¿Té /.test(r.spellingNote || ''), `accent note changed the pronoun: ${c.text}`)
 }
+// Contrasts beyond the original public fixture. Evaluate the task, not
+// only whether a string could be Spanish in some other conversation.
+for (const [kind, ctx, yes, no] of [
+  ['es_ask_wellbeing', {}, '¿Cómo está usted?', '¿Cómo estás usted?'],
+  ['es_reciprocal', {}, 'Muy bien, ¿y vos?', '¿Y vos?'],
+  ['es_say_origin', {}, 'Vengo de Chile.', 'Vengo de la Chile.'],
+  ['es_repair', { repairKind: 'slow_down' }, '¿Puedes hablar más despacio?', 'Hablar más lento, por favor.'],
+  ['es_need', { targetThing: 'ayuda' }, 'Necesito tu ayuda.', 'Necesito ayudar, por favor.'],
+  ['es_need', { targetThing: 'libro' }, 'Necesito un libro.', 'Necesito libro, por favor.'],
+  ['es_quantity', { targetThing: 'botella', targetCount: 3 }, 'Tres botellas de agua.', 'Tres botellas agua.'],
+  ['es_polite_request', { targetThing: 'te' }, 'Un té, por favor.', 'Un café, por favor.'],
+  ['es_anything_else', {}, 'Por ahora no.', 'Nada otro, gracias.'],
+]) {
+  assert.equal(evaluateSpanish(kind, yes, ctx).completedObjective, true, kind)
+  assert.equal(evaluateSpanish(kind, no, ctx).completedObjective, false, kind)
+}
+assert.equal(evaluateSpanish('es_polite_request', 'Un té, por favor.').completedObjective, true)
+assert.equal(evaluateSpanish('es_quantity', 'Tres, por favor.', { targetThing: 'libro', targetCount: 3 }).targetEvidence, false)
 const asked = evaluateSpanish('es_ask_like', '¿Te gusta la música?', { targetThing: 'musica' })
 assert.equal(asked.spellingNote, null, 'the model sentence needs no accent note')
 assert.match(evaluateSpanish('es_express_like', 'Me gusta el te', { targetThing: 'te' }).spellingNote || 'Me gusta el té', /el té/, 'the drink keeps its accent')

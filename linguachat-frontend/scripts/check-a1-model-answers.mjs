@@ -9,7 +9,9 @@
  * so neither defect could show there. A1 stays closed.
  */
 import assert from 'node:assert/strict'
-import { evaluateFree, numberWords, writtenIntent } from '../src/learning/engine/responseEvaluation.js'
+import { readFileSync } from 'node:fs'
+import { evaluateEpisodeResponse } from '../src/learning/engine/hybridEvaluation.js'
+import { evaluateFree, numberWords, writtenIntent, evaluateWrittenStep, agreesWithSubject } from '../src/learning/engine/responseEvaluation.js'
 
 const episodes = new Map()
 const collect = (module) => { for (const value of Object.values(module)) for (const e of (Array.isArray(value) ? value : [value])) if (e?.id && Array.isArray(e.steps)) episodes.set(e.id, e) }
@@ -99,6 +101,56 @@ check('feedback does not echo common literal translations as model English', () 
   assert.equal(evaluateFree('state_life_fact', 'I work in home.').naturalVersion, 'I work at home.')
   assert.equal(evaluateFree('state_life_fact', 'I study in the university.').naturalVersion, 'I study at university.')
   assert.equal(evaluateFree('ask_life_fact', 'Do you work in home?').naturalVersion, 'Do you work at home?')
+})
+const shared = JSON.parse(readFileSync(new URL('./fixtures/written-intents.json', import.meta.url), 'utf8'))
+for (const [kind, text, expected] of shared) {
+  check('API parity ' + kind, () => {
+    const result = evaluateFree(kind, text, { independent: true })
+    assert.equal(result.completedObjective, expected, text)
+    assert.equal(result.retryRequired, !expected, text)
+  })
+}
+// Exercise the actual async router as well as the synchronous preview.
+const steps = [...episodes.values()].flatMap(episode => episode.steps.map(step => ({ episode, step })))
+let escalations = 0
+async function grade(entry, learnerResponse) {
+  assert.ok(entry, 'expected a real A1 exchange')
+  const { step, episode } = entry
+  const preview = evaluateWrittenStep(step, learnerResponse, ctxOf(step))
+  const verdict = await evaluateEpisodeResponse({ ...ctxOf(step), step, episode, learnerResponse, learnerName: 'Ana',
+    remote: async () => { escalations++; return null } })
+  assert.equal(verdict.completedObjective, preview.completedObjective)
+  assert.equal(verdict.source, 'deterministic')
+  assert.equal(verdict.completedObjective, true)
+  return verdict
+}
+const reply = steps.find(({ step }) => writtenIntent(step) !== step.evalKind)
+assert.equal(writtenIntent(reply.step), 'answer_wellbeing')
+await grade(reply, 'I’m good, thanks.')
+const find = key => steps.find(({ step }) => step.instructionKey === key)
+for (const [instruction, answer] of [
+  ['ep26GreetInstruction', 'Hi!'], ['ep26GreetInstruction', 'Good to see you too!'],
+  ['ep38GreetInstruction', 'Hello again.'], ['ep38LikeInstruction', 'Sounds good!'],
+  ['ep32PreferInstruction', 'The apple.'], ['ep32PreferInstruction', 'This one.'],
+  ['ep34PositiveInstruction', 'Yes, I can.'], ['ep34NegativeInstruction', 'Sorry, I can’t.'],
+  ['ep36AbilityInstruction', 'Yes, I can come.'],
+]) {
+  const verdict = await grade(find(instruction), answer)
+  assert.equal(verdict.targetEvidence, false)
+  assert.equal(verdict.masteryEvidence.independent, false)
+  assert.equal(verdict.contextualReply, true)
+  passed++
+}
+assert.equal(escalations, 0)
+check('short answers do not waive another task or polarity', () => {
+  for (const [key, answer] of [['ep34NegativeInstruction', 'Yes, I can.'], ['ep34PositiveInstruction', "No, I can't."]]) {
+    assert.equal(evaluateWrittenStep(find(key).step, answer).completedObjective, false)
+  }
+  assert.ok(!evaluateWrittenStep({ type: 'free_reply', evalKind: 'introduction', promptEn: 'What is your name?' }, 'Hi!').completedObjective)
+  const { step } = find('ep31BlankInstruction')
+  assert.equal(agreesWithSubject(step, 'is'), false)
+  assert.equal(agreesWithSubject(step, 'are'), true)
+  assert.equal(agreesWithSubject({ ...step, after: ' it?', expects: 'is' }, 'is'), true)
 })
 assert.ok(models >= 50, `measured ${models} model answers`)
 console.log(`check-a1-model-answers: ${passed} passed, 0 failed (${models} model answers, ${Object.keys(KNOWN_OPEN).length} known and open: ${Object.keys(KNOWN_OPEN).join(', ')})`)

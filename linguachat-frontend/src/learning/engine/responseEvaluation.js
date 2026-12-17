@@ -1710,6 +1710,39 @@ export function writtenIntent(step) {
   return step?.evalKind
 }
 
+// Short answers can complete a contextual exchange without demonstrating
+// the longer form on the item card. Keep those two decisions separate.
+export function evaluateWrittenStep(step, text, ctx = {}) {
+  const kind = writtenIntent(step)
+  const n = normalize(text)
+  const prompt = normalize(step?.promptEn)
+  if (step?.type === 'free_reply' && n && prompt) {
+    const greeting = step.format === 'roleplay' && ['introduction', 'nice_to_meet'].includes(kind) &&
+      /\b(?:good|nice) to see you\b/.test(prompt) &&
+      /^(?:(?:hi|hey|hello)(?: again)?(?: there)?|(?:(?:hi|hey|hello) )?(?:good|nice|great) to see you(?: too)?)$/.test(n)
+    const opinion = kind === 'express_like' && /\bdo you like the idea$/.test(prompt) &&
+      /^(?:(?:yes|no|yeah) )?(?:sounds good|(?:that|it) sounds (?:great|good|fun)|great idea|good idea|i love it|not really|i don'?t think so)$/.test(n)
+    const fruit = kind === 'express_like' && /\bapple\b/.test(prompt) && /\borange\b/.test(prompt) &&
+      /which do you like$/.test(prompt) && /^(?:(?:the )?(?:apples?|oranges?)|this one|that one)(?: please)?$/.test(n)
+    const invitation = kind === 'state_ability' && /\b(?:can you|do you want to) come\b/.test(prompt) &&
+      (step.abilityForm === 'negative'
+        ? /^(?:(?:no|sorry) )?(?:sorry )?i (?:can'?t|cannot)(?: come)?(?: sorry)?$/.test(n)
+        : /^(?:yes |yeah |sure )?i can(?: come)?$/.test(n))
+    if (greeting || opinion || fruit || invitation) {
+      return { ...base(false), completedObjective: true, acceptedVariant: true,
+        targetEvidence: false, contextualReply: true, praiseKey: 'ep1Correct' }
+    }
+  }
+  return evaluateFree(kind, text, ctx)
+}
+
+export function agreesWithSubject(step, candidate) {
+  // Keep the authored answer. Reject a contradictory auxiliary offered
+  // as an alternative before an explicit plural subject.
+  if (step?.type !== 'fill_blank' || step.expects !== 'are') return true
+  return !(candidate === 'is' && /^(?:they|we|you)\b/i.test(String(step.after || '').trim()))
+}
+
 export function evaluateFree(kind, text, ctx = {}) {
   switch (kind) {
     case 'state_life_fact': return evaluateStateLifeFact(text, ctx)

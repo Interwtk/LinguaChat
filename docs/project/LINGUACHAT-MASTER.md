@@ -13,6 +13,8 @@ El candidato continúa en [#140](https://github.com/Interwtk/LinguaChat/pull/140
 3. Elegir intereses o dejar la selección vacía. La configuración recomendada y la detallada respetan la elección. Mantener el inventario local. En español se sugiere una frase relacionada cuando la conversación llega a gustos. El alumno puede escribir algo distinto. La ayuda queda marcada.
 4. Las respuestas abiertas siguen la rúbrica del turno. Para el diálogo de bienestar en A1 inglés, la pregunta del interlocutor, el ítem y el ejemplo determinan si toca responder. La fuente de autoría D2 queda pendiente de una revisión curricular independiente. En español se prueban variantes de ocupación, horas y sentimientos. No confundir los ejemplos cubiertos con una certificación.
 
+La vista previa y la evaluación asíncrona comparten la interpretación del turno. En diálogos con un saludo, una invitación o una elección, una respuesta breve puede permitir avanzar sin acreditar el ítem largo ni un recuerdo diferido. Los pedidos en español distinguen una consigna con producto concreto de una conversación abierta. Un artículo o una preposición incorrectos reciben una indicación específica donde existe una regla fiable.
+
 Mantener los cierres de A1–C2. La revisión humana debe cubrir respuestas libres nuevas, transferencia sin pistas al día siguiente y a la semana, errores reiterados y la opción de no declarar intereses. Los datos de aprendizaje y los ensayos con personas requieren un entorno y consentimiento apropiados.
 
 ### Segundo bloque de #140 · 16 de diciembre de 2026
