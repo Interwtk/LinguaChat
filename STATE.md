@@ -1,5 +1,5 @@
 # Estado verificable de LinguaChat · 27-12-2026
-- LC-SEC-002 en revisión. En main local `22dad9f` se incorporaron #140 `15a3f61` y el parche de 2.068 pruebas. Sigue sin localizarse el paquete de 2.513. Se separaron las memorias por cuenta, curso y sesión y se compararon cinco modelos con un solo ejercicio bilingüe. El enrutamiento se simula, GPT-5.5 sigue de referencia y el servicio continúa en local. Sin despliegue. [Alcance, evidencia y límites](docs/project/LINGUACHAT-MASTER.md#8-traspaso-vigente-y-registro-de-cambios).
+- LC-SEC-002 en revisión. Main de partida `22dad9f`, #140 `15a3f61` y respaldo de 2.101 pruebas `b7ab6be`. Nueva evaluación local de 144 turnos y 48 escenarios económicos. El enrutamiento sigue en simulación, sin nuevas llamadas de pago. Falta recuperar el código de 2.513 pruebas. [Decisiones y evidencia en el maestro](docs/project/LINGUACHAT-MASTER.md#8-traspaso-vigente-y-registro-de-cambios).
 
 ## Reconciliación documental del 17-12-2026
 **Fuente de decisiones:** [Maestro](docs/project/LINGUACHAT-MASTER.md). Antes de trabajar, comprobar main y #140 en vivo.

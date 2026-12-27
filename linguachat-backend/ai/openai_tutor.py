@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from ai.local_engine import RULE_FOCUS
 from ai.remote_budget import RemoteUnavailable, check_private, structured_response
-from ai.tutor_cost import REFERENCE
+from ai.tutor_models import REFERENCE
 from ai.safety import assess
 from ai.schemas import ChatMode, ChatResult, LanguageLevel, TutorMessage
 
@@ -118,6 +118,8 @@ class OpenAIReply(TutorMessage, extra="forbid"):
 
 
 class OpenAITutor:
+    name = "openai"
+
     @property
     def configured(self) -> bool:
         enabled = os.getenv("OPENAI_ENABLED", "true").strip().lower()

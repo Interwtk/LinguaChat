@@ -9,8 +9,8 @@ import re
 import time
 
 from ai.provider_policy import real_provider_allowed
-from ai.tutor_cost import REFERENCE, estimate_usd
-from ai.tutor_routing import CANDIDATES
+from ai.tutor_cost import estimate_usd
+from ai.tutor_models import CANDIDATES, REFERENCE, shadow_model
 
 MAX_INPUT_BYTES = 16_384
 OUTPUT_LIMITS = {"chat": 300, "evaluate": 200}
@@ -68,8 +68,9 @@ def _measure(kind, model, route, start, result, status):
         cost = estimate_usd(model, inputs, outputs, read=read, written=written,
                             tier=getattr(result, "service_tier", None))
     logger.info("tutor_transport %s", json.dumps({
-        "model": model, "kind": kind, "status": status, "shadow": CANDIDATES[route],
+        "model": model, "kind": kind, "status": status, "shadow": shadow_model(route),
         "elapsed_ms": round((time.monotonic() - start) * 1000),
+        "reasoning_tokens": count(getattr(usage, "output_tokens_details", None), "reasoning_tokens"),
         "input_tokens": inputs, "output_tokens": outputs, "cached_tokens": read,
         "cache_write_tokens": written, "estimated_usd": str(cost) if cost is not None else None,
     }))
@@ -80,7 +81,7 @@ def structured_response(*, kind, model, messages, schema, timeout, route="advanc
     if not subject or not callable(reserve) or not real_provider_allowed():
         raise RemoteUnavailable()
     # Candidate selection is shadow-only. No ambient model change can promote a trial.
-    if model != REFERENCE or kind not in OUTPUT_LIMITS or route not in CANDIDATES or route == "fallback":
+    if model != REFERENCE or kind not in OUTPUT_LIMITS or route not in CANDIDATES:
         raise RemoteUnavailable()
     wire = json.dumps(messages, ensure_ascii=False, allow_nan=False)
     check_private(wire)

@@ -6,6 +6,8 @@ https://github.com/openai/codex-security/blob/e46fc53091fabec9a7e0486e20a125e686
 from dataclasses import dataclass
 from decimal import Decimal
 
+from ai.tutor_models import ASTRA, REFERENCE, SOL, TERRA
+
 
 @dataclass(frozen=True)
 class Rate:
@@ -16,13 +18,12 @@ class Rate:
     as_of: str
 
 
-REFERENCE = "gpt-5.5"
 RATES = {
     "gpt-6-luna": Rate(100, 10, 125, 500, "2026-12-04"),
-    "gpt-6.1-terra": Rate(1000, 50, 1250, 5000, "2026-12-24"),
-    "gpt-6.2-sol": Rate(2000, 100, 2500, 10000, "2026-12-06"),
+    TERRA: Rate(1000, 50, 1250, 5000, "2026-12-24"),
+    SOL: Rate(2000, 100, 2500, 10000, "2026-12-06"),
     REFERENCE: Rate(5000, 500, 5000, 30000, "2026-12-04"),
-    "gpt-6.3-astra": Rate(8000, 400, 10000, 40000, "2026-12-24"),
+    ASTRA: Rate(8000, 400, 10000, 40000, "2026-12-24"),
 }
 
 

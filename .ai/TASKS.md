@@ -14,9 +14,9 @@ Reuse an existing reviewed PR and record its owner and ref here. Do not create a
 - [LC-SEC-002] Harden account, provider and browser boundaries for 1.0
   owner:  Codex
   branch: main
-  PR:     #140 (source codex/security-boundaries-1 at 15a3f61, unchanged)
-  base:   22dad9ff93828f471c0c565b9f010783fa2666cc (owner requested local main, see master §8)
-  focus:  recover #140 and tutor patch, verify course isolation, cost controls and offline model routing
+  PR:     #140 (source codex/security-boundaries-1 at 15a3f61)
+  base:   22dad9ff93828f471c0c565b9f010783fa2666cc (verified checkpoint b7ab6be, see master §8)
+  focus:  recoverable main, offline longitudinal evaluation, model policy and cost audit
   scope:  browser privacy, course-scoped written setup, runtime feedback and gated release evidence
   done:   reviewed PR, two clean cycles on the same revision and no production changes
 

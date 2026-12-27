@@ -318,9 +318,14 @@ def test_shadow_models_cannot_activate_from_environment(transport, model, monkey
 @pytest.mark.parametrize("level,message,shadow", [
     ("A1", "Hello", "gpt-6.1-terra"),
     ("B1", "I like tennis.", "gpt-6.2-sol"),
-    ("C2", "I like tennis.", "gpt-6.3-astra"),
+    ("C2", "I like tennis.", "gpt-6.2-sol"),
+    ("A1", "She go to school and he go to work.", "gpt-6.3-astra"),
 ])
-def test_transport_logs_only_usage_and_shadow_decision(transport, level, message, shadow, caplog, sdk_result):
+def test_transport_logs_only_usage_and_shadow_decision(
+        transport, level, message, shadow, caplog, sdk_result, stub_reply, monkeypatch):
+    monkeypatch.setenv("LINGUACHAT_TUTOR_ROUTING", "shadow")
+    if message == "She go to school and he go to work.":
+        stub_reply.update(mode="correction", correction="She goes to school and he goes to work.")
     import logging
     sdk_result.service_tier = "default"
     sdk_result.usage = SimpleNamespace(input_tokens=100, output_tokens=10, input_tokens_details=SimpleNamespace(
@@ -371,3 +376,52 @@ def test_mission_alternatives_are_literal_and_stay_local(transport, expected, an
         result = engine.generate_response(answer, LanguageLevel.A1, profile)
     assert result.provider == "local" and not transport
     assert result.response.mission_feedback.is_correct is success
+
+
+@pytest.mark.parametrize("flag,expected", [
+    ("off", None), ("live", None), ("", None), ("shadow-pair", "gpt-6.2-sol"), ("shadow", "gpt-6.3-astra"),
+])
+def test_flags_change_only_the_recommendation(transport, caplog, sdk_result, monkeypatch, flag, expected):
+    import logging
+    monkeypatch.setenv("LINGUACHAT_TUTOR_ROUTING", flag)
+    sdk_result.service_tier = "default"
+    sdk_result.usage = SimpleNamespace(
+        input_tokens=100, output_tokens=20,
+        input_tokens_details=SimpleNamespace(cached_tokens=0, cache_write_tokens=0),
+        output_tokens_details=SimpleNamespace(reasoning_tokens=12),
+    )
+    with remote_scope("account-a", grant), caplog.at_level(logging.INFO, logger="ai.remote_budget"):
+        openai_tutor.generate("Hello", LanguageLevel.C2, [], route="advanced")
+    assert [t["model"] for t in transport] == ["gpt-5.5"]
+    events = [json.loads(r.message.removeprefix("tutor_transport ")) for r in caplog.records
+              if r.name == "ai.remote_budget"]
+    assert len(events) == 1 and events[0]["shadow"] == expected
+    assert events[0]["reasoning_tokens"] == 12 and events[0]["estimated_usd"] == "0.0011"
+
+
+def test_unknown_vocabulary_stays_local_before_any_reservation(transport):
+    seen = []
+
+    @contextmanager
+    def observe(*args):
+        seen.append(args)
+        yield True
+
+    with remote_scope("account-a", observe):
+        result = engine.generate_response("What does zuvrim mean?", LanguageLevel.B2)
+    assert result.provider == "local" and result.response.word_to_use is None
+    assert not seen and not transport
+
+
+def test_incomplete_response_spends_one_lease_never_retries_another_model(transport, sdk_result):
+    from ai.admission import Admission
+    from tests.test_admission import FakeStore
+
+    sdk_result.status = "incomplete"
+    policy = Admission(FakeStore(), {("gpt-5.5", "chat"): 2}, daily_budget=2, account_budget=2)
+    with remote_scope("account-a", policy):
+        for _ in range(2):
+            assert engine.generate_response("Hello", LanguageLevel.A1).provider == "local"
+    with remote_scope("account-b", policy):
+        assert engine.generate_response("Hello", LanguageLevel.A1).provider == "local"
+    assert [t["model"] for t in transport] == ["gpt-5.5"]
