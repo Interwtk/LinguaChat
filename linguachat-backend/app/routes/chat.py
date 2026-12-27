@@ -1,4 +1,5 @@
 import hashlib
+import json
 import os
 import re
 
@@ -102,18 +103,20 @@ def _stateless(request: Request, subject: str | None) -> bool:
     )
 
 
-def _memory_id(session_id: str, subject: str | None) -> str:
-    """Where a conversation is remembered ("" = nowhere).
+def _memory_id(session_id: str, subject: str | None, course: str) -> str:
+    """Bind the server session to its owner and the resolved course.
 
-    With verified sign-in the key also depends on the account, so a conversation
-    id alone no longer reaches another account's memory. Hashed, because memory
-    holds no account data. Without it, the id is the key, as it always was.
+    Preserve the app's existing local development keys. A reused or mismatched
+    client suffix cannot select a different course or a verified key.
     """
     if len(session_id) < MIN_MEMORY_ID_LENGTH:
         return ""
-    if subject is None:
+    prefix = "lc:v2:"
+    if (subject is None and not session_id.startswith(prefix)
+            and session_id.endswith(":es") == (course == "es")):
         return session_id
-    return hashlib.sha256(f"{subject}\0{session_id}".encode("utf-8")).hexdigest()
+    key = json.dumps([subject, course, session_id], ensure_ascii=True)
+    return prefix + hashlib.sha256(key.encode("ascii")).hexdigest()
 
 
 class ScenarioTurn(BaseModel):
@@ -345,11 +348,15 @@ def _history_is_safe(item) -> bool:
 @router.post("/chat", response_model=ChatResult)
 def chat(req: ChatRequest, response: Response, request: Request, subject: str | None = Depends(admitted_subject)):
     session_id = req.session_id.strip()
-    # "" is never written, so a shared id reads and keeps nothing
-    memory_id = "" if _stateless(request, subject) else _memory_id(session_id, subject)
     message = req.message.strip()
 
     try:
+        preferences = _safe_preferences(req.preferences)
+        native_language = _normalize_language(
+            req.native_language or preferences.get("native_language") or "en"
+        )
+        target_language = _normalize_target_language(req.target_language, native_language.base)
+        memory_id = "" if _stateless(request, subject) else _memory_id(session_id, subject, target_language.base)
         # Safety first: nothing below (engine, provider, memory) sees a blocked
         # message, and earlier blocked turns a client replays are dropped too.
         earlier = conversation_memory.recent_user_turns(memory_id) if memory_id else []
@@ -377,21 +384,17 @@ def chat(req: ChatRequest, response: Response, request: Request, subject: str | 
                 if verdict.care_note:
                     guided_turn.reply = f"{guided_turn.reply}\n\n{safety_reply('care_note', scenario_language.base)}"
                 return guided_turn
-        client_history = [item for item in (req.history or []) if _history_is_safe(item)]
+        client_history = [item for item in req.history[-16:] if _history_is_safe(item)]
         history = conversation_memory.context(memory_id, client_history)
-        preferences = _safe_preferences(req.preferences)
         tutor_preferences = _safe_tutor_preferences(req.tutor_preferences or {})
         active_companion = (req.active_companion or "lingua").strip().lower()
         if active_companion not in ALLOWED_COMPANIONS:
             active_companion = "lingua"
-        native_language = _normalize_language(
-            req.native_language or preferences.get("native_language") or "en"
-        )
-        target_language = _normalize_target_language(req.target_language, native_language.base)
         if target_language.base == "es":
             # The Spanish course's local practice partner: its own rules, its own
-            # memory (the client sends a course-scoped session id), same safety.
-            result = es_tutor.respond(message, _safe_topic((req.optional_context or {}).get("topic")) if isinstance(req.optional_context, dict) else None)
+            # course-scoped memory and the same safety policy.
+            topic = _safe_topic(req.optional_context.get("topic")) if isinstance(req.optional_context, dict) else None
+            result = es_tutor.respond(message, topic, explanation_depth=tutor_preferences.get("explanation_depth"))
             result.detected_language = native_language
             out = screen_reply(result.reply, result.correction, result.explanation, result.suggestion)
             if out.action != ALLOW:
@@ -495,6 +498,5 @@ def forget(req: ForgetRequest, request: Request, subject: str | None = Depends(a
     if _stateless(request, subject):
         return {"forgotten": 0}
     ids = [sid.strip() for sid in req.session_ids if isinstance(sid, str) and 0 < len(sid.strip()) <= 128]
-    if subject is not None:
-        ids = [_memory_id(sid, subject) for sid in ids]
-    return {"forgotten": conversation_memory.forget(ids)}
+    keys = [_memory_id(sid, subject, course) for sid in ids for course in SUPPORTED_TARGETS]
+    return {"forgotten": conversation_memory.forget([key for key in keys if key])}

@@ -1,19 +1,37 @@
 """Fail closed before constructing any paid client. No implicit local grants."""
 from contextlib import contextmanager
 from contextvars import ContextVar
+from functools import lru_cache
 import json
+import logging
 import os
 import re
+import time
 
 from ai.provider_policy import real_provider_allowed
+from ai.tutor_cost import REFERENCE, estimate_usd
+from ai.tutor_routing import CANDIDATES
 
 MAX_INPUT_BYTES = 16_384
 OUTPUT_LIMITS = {"chat": 300, "evaluate": 200}
+# Network timeouts per phase, below the browser's 8 s and 6 s request timers.
+TRANSPORT_SECONDS = {"chat": 6.0, "evaluate": 4.0}
 _scope = ContextVar("remote_scope", default=(None, None))
+logger = logging.getLogger(__name__)
+_PRIVATE = re.compile(
+    r"\b(?:bearer\s+\S+|sk-[\w-]{8,}|sb_secret_[\w-]+|gh[pousr]_[\w-]{12,}|github_pat_[\w-]+|"
+    r"(?:password|access_token|refresh_token|api_key)\s*[:=]|eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+|"
+    r"[\w.+-]+@[\w.-]+\.[a-z]{2,}|\d{7,}\b)", re.I,
+)
 
 
 class RemoteUnavailable(RuntimeError):
     pass
+
+
+def check_private(text: str) -> None:
+    if _PRIVATE.search(text):
+        raise RemoteUnavailable()
 
 
 @contextmanager
@@ -26,35 +44,65 @@ def remote_scope(subject, reserve):
         _scope.reset(token)
 
 
-def structured_response(*, kind, model, messages, schema, timeout):
+@lru_cache(maxsize=4)
+def _schema_bytes(schema):
+    # Only fixed, server-defined classes are cached. Include SDK strict expansion.
+    from openai.lib._pydantic import to_strict_json_schema
+    definitions = (schema.model_json_schema(), to_strict_json_schema(schema))
+    return max(len(json.dumps(d, ensure_ascii=False, allow_nan=False).encode()) for d in definitions)
+
+
+def _measure(kind, model, route, start, result, status):
+    """One consumption event per attempted transport, even if the tutor uses local feedback."""
+    usage = getattr(result, "usage", None)
+    details = getattr(usage, "input_tokens_details", None)
+
+    def count(obj, name):
+        value = getattr(obj, name, None)
+        return value if type(value) is int and value >= 0 else None
+
+    inputs, outputs = count(usage, "input_tokens"), count(usage, "output_tokens")
+    read, written = count(details, "cached_tokens"), count(details, "cache_write_tokens")
+    cost = None
+    if inputs and outputs is not None:
+        cost = estimate_usd(model, inputs, outputs, read=read, written=written,
+                            tier=getattr(result, "service_tier", None))
+    logger.info("tutor_transport %s", json.dumps({
+        "model": model, "kind": kind, "status": status, "shadow": CANDIDATES[route],
+        "elapsed_ms": round((time.monotonic() - start) * 1000),
+        "input_tokens": inputs, "output_tokens": outputs, "cached_tokens": read,
+        "cache_write_tokens": written, "estimated_usd": str(cost) if cost is not None else None,
+    }))
+
+
+def structured_response(*, kind, model, messages, schema, timeout, route="advanced"):
     subject, reserve = _scope.get()
     if not subject or not callable(reserve) or not real_provider_allowed():
         raise RemoteUnavailable()
-    if not re.fullmatch(r"[a-zA-Z0-9._-]{1,64}", model):
+    # Candidate selection is shadow-only. No ambient model change can promote a trial.
+    if model != REFERENCE or kind not in OUTPUT_LIMITS or route not in CANDIDATES or route == "fallback":
         raise RemoteUnavailable()
     wire = json.dumps(messages, ensure_ascii=False, allow_nan=False)
-    # Include the server schema in the serialized input budget before admission.
-    # This is a byte ceiling, separate from output tokens and the full price bound.
-    definition = json.dumps(schema.model_json_schema(), ensure_ascii=False, allow_nan=False)
-    size = len(wire.encode("utf-8")) + len(definition.encode("utf-8"))
-    if size > MAX_INPUT_BYTES or re.search(
-        r"(?i)\b(?:bearer\s+\S+|sk-[\w-]{8,}|sb_secret_[\w-]+|gh[pousr]_[\w-]{12,}|github_pat_[\w-]+|"
-        r"(?:password|access_token|refresh_token|api_key)\s*[:=]|eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+|[\w.+-]+@[\w.-]+\.[a-z]{2,})", wire
-    ):
+    check_private(wire)
+    size = len(wire.encode()) + _schema_bytes(schema)
+    if size > MAX_INPUT_BYTES:
         raise RemoteUnavailable()
-    # The shared adapter must atomically enforce per-account rate, concurrency,
-    # model allowance and global spend. Reserve conservatively, never on credit.
     cap = OUTPUT_LIMITS[kind]
     with reserve(subject, kind, model, size, cap) as granted:
         if granted is not True:
             raise RemoteUnavailable()
         from openai import OpenAI
 
-        with OpenAI(api_key=os.environ["OPENAI_API_KEY"], base_url="https://api.openai.com/v1", max_retries=0,
-                    timeout=min(20.0, max(1.0, timeout))) as client:
-            result = client.responses.parse(model=model, input=messages, text_format=schema,
-                                            max_output_tokens=cap, store=False)
-            parsed = result.output_parsed
-            if not isinstance(parsed, schema):
-                raise RemoteUnavailable()
-            return parsed
+        start, result, status = time.monotonic(), None, "error"
+        try:
+            with OpenAI(api_key=os.environ["OPENAI_API_KEY"], base_url="https://api.openai.com/v1",
+                        max_retries=0, timeout=min(TRANSPORT_SECONDS[kind], max(1.0, timeout))) as client:
+                result = client.responses.parse(model=model, input=messages, text_format=schema,
+                                                service_tier="default", max_output_tokens=cap, store=False)
+                status = "incomplete"
+                if result.status != "completed" or not isinstance(result.output_parsed, schema):
+                    raise RemoteUnavailable()
+                status = "completed"
+                return result.output_parsed
+        finally:
+            _measure(kind, model, route, start, result, status)

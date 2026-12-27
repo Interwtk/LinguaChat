@@ -14,7 +14,7 @@ model, and it says so when it matters:
     in Spanish and English, and offers a guided question instead.
 
 The client tells it which topic it last asked (`optional_context.topic`, a
-validated id); nothing else about the learner is needed. Explanations are in
+validated id) and can select a short or detailed article explanation. Explanations are in
 English because the Spanish course is offered only with English explanations.
 """
 from __future__ import annotations
@@ -22,7 +22,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from ai.schemas import ChatMode, ChatResult, LanguageInfo
+from ai.schemas import ChatMode, ChatResult, LanguageInfo, LearningAction
 
 TARGET = LanguageInfo(code="es", base="es", name="Spanish")
 TOPICS = ["name", "wellbeing", "origin", "likes", "wants", "goodbye"]
@@ -88,6 +88,24 @@ def _article_error(f: str) -> tuple[str, str] | None:
     return None
 
 
+def _repair_article(message: str) -> str | None:
+    """Keep the original request. Never echo an arbitrary suffix as a correction."""
+    match = re.fullmatch(
+        r"([¿¡]?(?:(?:yo )?(?:quiero|quisiera|necesito|me da|me pone|(?:no )?me (?:gusta|encanta)) )?)"
+        r"(el|la|un|una) ([a-záéíóúüñ]+)((?:,? por favor)?[.?!]?)", message.strip(), re.I,
+    )
+    if not match:
+        return None
+    lead, article, noun, tail = match.groups()
+    repair = _article_error(_fold(article + " " + noun))
+    if not repair:
+        return None
+    correct, spelling = repair
+    if article[0].isupper():
+        correct = correct.capitalize()
+    return f"{lead}{correct} {spelling}{tail}"
+
+
 def _natural(topic: str, name: str | None) -> str:
     return MODELS[topic].replace("Ana", name or "Ana")
 
@@ -141,7 +159,7 @@ def _check(topic: str, f: str) -> tuple[str, str] | None:
             return "es_conjugation_yo", "About yourself the verb ends in -o: quiero…"
         err = _article_error(f)
         if err:
-            return "es_gender_article", f"Every noun has a gender; the article must match: {err[0]} {err[1]}."
+            return "es_gender_article", f"Use “{err[0]} {err[1]}” for this noun."
     return None
 
 
@@ -198,7 +216,7 @@ def _reaction(topic: str, f: str, name: str | None) -> str:
     return REACT[topic].replace("{n}", f", {name}" if name else "")
 
 
-def respond(message: str, topic: str | None = None) -> ChatResult:
+def respond(message: str, topic: str | None = None, *, explanation_depth: str | None = None) -> ChatResult:
     topic = topic if topic in TOPICS else "name"
     f = _fold(message)
     name = _name_in(message)
@@ -212,8 +230,30 @@ def respond(message: str, topic: str | None = None) -> ChatResult:
     error = _check(topic, f)
     if error:
         code, why = error
-        return _result(f"¡Casi! {QUESTIONS[topic]}", "error", correction=_natural(topic, name), explanation=why,
-                       suggestion=_natural(topic, name), focus=topic, findings=[{"type": code}])
+        if code == "es_gender_article":
+            correction = _repair_article(message)
+            if not correction:
+                # A known article error is not an interpretation of the whole sentence.
+                return _result(f"¡Casi! {QUESTIONS[topic]}", "error", explanation=why,
+                               focus=topic, findings=[{"type": code}])
+            article, noun = _article_error(f)
+            if explanation_depth == "detailed":
+                if noun == "agua":
+                    why += (" Agua is feminine. Before its stressed first a, un is more common than una."
+                            if article == "un" else
+                            " Agua is feminine, but its stressed first a takes el directly before the noun.")
+                else:
+                    gender = "feminine" if article in {"la", "una"} else "masculine"
+                    why += f" {noun.capitalize()} is {gender}, so the article must agree with it."
+        else:
+            correction = _natural(topic, name)
+        result = _result(f"¡Casi! {QUESTIONS[topic]}", "error", correction=correction, explanation=why,
+                         suggestion=correction, focus=topic, findings=[{"type": code}])
+        if code == "es_gender_article":
+            prompt = ("Say what else you like in Spanish. Use a different noun and its article."
+                      if topic == "likes" else "Order something else in Spanish. Include its article.")
+            result.learning_action = LearningAction(type="rewrite", prompt=prompt)
+        return result
 
     if _recognised(topic, f):
         nxt = _next(topic)

@@ -127,3 +127,38 @@ def test_written_partner_does_not_claim_to_share_or_reverse_a_preference():
         payload = response.json()
         assert payload["focus"] == "wants"
         assert payload["correction"] is None and "también me gusta" not in payload["reply"]
+
+
+def test_article_repair_keeps_learner_intent_and_avoids_unrelated_orders():
+    for phrase, topic, wanted in (
+        ("Quiero un manzana.", "wants", "Quiero una manzana."),
+        ("¿Me pone una té?", "wants", "¿Me pone un té?"),
+        ("No me gusta el música.", "likes", "No me gusta la música."),
+        ("Una café, por favor.", "wants", "Un café, por favor."),
+        ("Quiero la agua.", "wants", "Quiero el agua."),
+        ("Quiero una agua.", "wants", "Quiero un agua."),
+    ):
+        answer = turn(phrase, topic)
+        assert answer.correction == wanted
+        assert answer.suggestion == wanted
+        assert turn(wanted, topic).correction is None
+
+
+def test_article_support_varies_depth_and_never_grades_practice():
+    payload = {"message": "Me gusta el pizza.", "target_language": "es",
+               "optional_context": {"topic": "likes"}}
+    short, long = [
+        client.post("/chat", json={**payload, "tutor_preferences": {"explanation_depth": style}}).json()
+        for style in ("very_simple", "detailed")
+    ]
+    assert short["correction"] == long["correction"] == "Me gusta la pizza."
+    assert "feminine" in long["explanation"] and len(long["explanation"]) > len(short["explanation"])
+    assert long["learning_action"]["expected"] is None
+    assert "pizza" not in long["learning_action"]["prompt"]
+    assert long["evaluation"] is long["mission_feedback"] is None
+
+
+def test_no_claim_about_full_repair_if_only_part_of_sentence_is_known():
+    answer = turn("Me gusta el música pero después tomo la autobús.", "likes")
+    assert answer.correction is None and answer.explanation
+    assert "Un café" not in str(answer)

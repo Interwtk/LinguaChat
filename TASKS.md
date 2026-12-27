@@ -20,6 +20,8 @@ Si P0 exige un permiso específico, registrar el bloqueo, avance seguro permitid
 
 ### Comprobaciones de la misma tarea
 
+- [ ] Revisar la integración local en main de #140 y el parche de 2.068. Si aparece el original de 2.513, comparar e integrar las diferencias verificadas y repetir los dos ciclos. Validar con revisión docente y pruebas de varios turnos antes de activar rutas. Cualquier uso adicional de la API requiere nueva autorización. Ver [maestro §8](docs/project/LINGUACHAT-MASTER.md#8-traspaso-vigente-y-registro-de-cambios).
+
 - [x] Reproducir y corregir la exportación del pase, el guardado compartido sin identidad del adaptador público y los archivos sensibles copiados al build.
 - [x] Incorporar selección de curso antes del mini test, intereses opcionales, práctica inicial y bandeja de español con protección ante respuestas tardías.
 - [x] Probar las respuestas modelo en inglés y las rutas de comprensión en español. Conservar las garantías, los materiales y los niveles cerrados.

@@ -1,4 +1,7 @@
-# Estado verificable de LinguaChat · 17-12-2026
+# Estado verificable de LinguaChat · 27-12-2026
+- LC-SEC-002 en revisión. En main local `22dad9f` se incorporaron #140 `15a3f61` y el parche de 2.068 pruebas. Sigue sin localizarse el paquete de 2.513. Se separaron las memorias por cuenta, curso y sesión y se compararon cinco modelos con un solo ejercicio bilingüe. El enrutamiento se simula, GPT-5.5 sigue de referencia y el servicio continúa en local. Sin despliegue. [Alcance, evidencia y límites](docs/project/LINGUACHAT-MASTER.md#8-traspaso-vigente-y-registro-de-cambios).
+
+## Reconciliación documental del 17-12-2026
 **Fuente de decisiones:** [Maestro](docs/project/LINGUACHAT-MASTER.md). Antes de trabajar, comprobar main y #140 en vivo.
 - Main antes de la reconciliación documental: a24afd4. Candidato funcional: PR #140 en 3487470, abierto y no fusionado en la última lectura; dos ciclos Linux exitosos sobre ese SHA, 120/120 y 2057 backend aprobadas/28 omitidas. No trasladar evidencia a otro SHA.
 - El inventario de #140 que sigue describe SOLO el candidato, no main ni producción. Los parches Ellie (interfaz/tutor turco/chino, navegador simulado) permanecen fuera de la PR hasta reconciliación autorizada. Último traspaso en maestro §8.

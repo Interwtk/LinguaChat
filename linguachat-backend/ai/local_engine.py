@@ -569,14 +569,16 @@ def generate_local_response(
         expected = normalize(str(mission_context.get("expected_pattern") or ""))
         answer = normalize(message)
         is_choice = mission_context.get("step_type") == "choose_option"
-        is_correct = bool(expected and (expected in answer or re.search(expected, answer, re.I)))
+        # Missions use literal alternatives separated by |. Client data is never executable regex.
+        alternatives = (item.strip() for item in expected.split("|"))
+        is_correct = any(item and item in answer for item in alternatives)
         if is_choice:
             expected_option = None
             for option in mission_context.get("options") or []:
                 if normalize(str(option.get("id"))) == expected:
                     expected_option = normalize(str(option.get("text")))
                     break
-            is_correct = answer == expected or (expected_option and answer == expected_option)
+            is_correct = bool(expected and (answer == expected or (expected_option and answer == expected_option)))
         score = 85 if is_correct else (45 if answer else 0)
         # Lingua's reaction is English, the language being practised; the
         # instructions around it follow the learner's language.

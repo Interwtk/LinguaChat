@@ -157,15 +157,20 @@ class EvaluationResult(BaseModel):
     source: Literal["deterministic", "remote", "fallback"] = "deterministic"
 
 
-class ChatResult(BaseModel):
+class TutorMessage(BaseModel):
+    """Learner-facing text shared by the local and remote tutors."""
+
     reply: str = Field(min_length=1)
     correction: str | None
     explanation: str | None
     suggestion: str | None
     mode: ChatMode
-    learning_action: LearningAction | None = None
     focus: str | None = None
     word_to_use: str | None = None
+
+
+class ChatResult(TutorMessage):
+    learning_action: LearningAction | None = None
     detected_language: LanguageInfo | None = None
     target_language: LanguageInfo | None = None
     mission_feedback: MissionFeedback | None = None
