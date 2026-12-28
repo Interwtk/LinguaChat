@@ -1,4 +1,5 @@
 # Plan de trabajo 1.0 · prioridades vigentes 17-12-2026
+- 28-12-2026 UTC · LC-SEC-002 · 1ee37f7 → 5df87cd. QA local doble aprobada. Recuerdo sintético 12/12 en motores directos. Pendientes alcance guiado EN, reparación ES, revisión docente y ZIP o SHA de 2.513. Ver maestro §8.
 El [maestro](docs/project/LINGUACHAT-MASTER.md) es el contrato, [.ai/TASKS.md](.ai/TASKS.md) es el **único lock/cola de escritor**, [STATE](STATE.md) describe evidencia y [ROADMAP](ROADMAP.md) fases. Estas prioridades son backlog, no claims simultáneos. No comenzar trabajo en otro ref sin comprobar la cabeza activa ni duplicar. Actualizar maestro en cada modificación. Codex retoma; Ellie/subagentes pausados hasta orden del propietario.
 
 | Prioridad / bloque | Siguiente acción comprobable | Criterio / límite |

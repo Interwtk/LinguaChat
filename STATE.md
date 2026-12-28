@@ -1,4 +1,5 @@
 # Estado verificable de LinguaChat · 27-12-2026
+- 28-12-2026 UTC · LC-SEC-002 · 1ee37f7 → 5df87cd. QA local doble aprobada. Recuerdo sintético 12/12 en motores directos. Pendientes alcance guiado EN, reparación ES, revisión docente y ZIP o SHA de 2.513. Ver maestro §8.
 - LC-SEC-002 en revisión. Main de partida `22dad9f`, #140 `15a3f61` y respaldo de 2.101 pruebas `b7ab6be`. Nueva evaluación local de 144 turnos y 48 escenarios económicos. El enrutamiento sigue en simulación, sin nuevas llamadas de pago. Falta recuperar el código de 2.513 pruebas. [Decisiones y evidencia en el maestro](docs/project/LINGUACHAT-MASTER.md#8-traspaso-vigente-y-registro-de-cambios).
 
 ## Reconciliación documental del 17-12-2026
