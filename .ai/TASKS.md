@@ -15,8 +15,8 @@ Reuse an existing reviewed PR and record its owner and ref here. Do not create a
   owner:  Codex
   branch: main
   PR:     #140 (source codex/security-boundaries-1 at 15a3f61)
-  base:   1ee37f7ce896e6d09611ec1f0f8f0370f4290d02 (tested 5df87cd, see master §8)
-  focus:  contextual recall, recurring review and isolated QA. Await ZIP or SHA for 2513
+  base:   2d45c7f55dcf57adcb8eea6333e3c0729ab1a044 (tested 515b42f, see master §8)
+  focus:  durable EN/ES support, guided recall, teacher review and isolated QA. Await ZIP or SHA for 2513
   scope:  browser privacy, course-scoped written setup, runtime feedback and gated release evidence
   done:   reviewed PR, two clean cycles on the same revision and no production changes
 
