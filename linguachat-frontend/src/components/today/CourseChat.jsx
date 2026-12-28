@@ -95,7 +95,7 @@ function Conversation({ onExit }) {
     setMessages(next); setDraft(''); setSending(true)
     const history = next.slice(-9, -1).map(m => ({ role: m.role === 'lingua' ? 'assistant' : 'user', text: m.text }))
     // Spanish has its own evidence and never inherits English placement.
-    const plan = chatPlan(loadLearnerModel(), { courseId: activeCourse, level: 'A1',
+    const plan = chatPlan(loadLearnerModel(), { courseId: activeCourse, level: course?.episodeLevel, topic: lastLingua?.focus,
       text, assisted, preferences: tutorPreferences })
     const reply = await sendChatMessage({
       message: text, history, sessionId: `${sessionId}:${activeCourse}`,

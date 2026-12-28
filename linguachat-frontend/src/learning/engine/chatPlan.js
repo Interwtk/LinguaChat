@@ -10,9 +10,14 @@ const openings = new Set([
   'OK. Write two sentences about your family. Use "and" or "but".',
 ])
 
+const spanishTopics = {
+  name: 'es:introduce_self', wellbeing: 'es:ask_wellbeing', origin: 'es:ask_origin',
+  likes: 'es:express_preferences', wants: 'es:express_needs', goodbye: 'es:full_conversation',
+}
+
 const REQUEST = /^(?:ask me one question for my level|make the next exercise a little harder)[.!]?$/i
 
-export function chatPlan(model, { courseId, level, preferences = {}, text = '', assisted = false,
+export function chatPlan(model, { courseId, level, topic, preferences = {}, text = '', assisted = false,
   previous = '', now = Date.now() }) {
   const profile = skillProfile(model, courseId, now)
   const path = adaptiveCurriculum(profile, courseId, level)
@@ -26,7 +31,9 @@ export function chatPlan(model, { courseId, level, preferences = {}, text = '', 
   const due = model?.languageItems && ['en', 'es'].includes(courseId)
     ? getDueReviews(model, now, { courseId }) : []
   const lapsed = due.some(id => model.languageItems[id].lapsed === true)
-  const scaffold = path?.support === 'scaffold' || assisted ||
+  const topicNeedsHelp = courseId === 'es' && Object.hasOwn(spanishTopics, topic) &&
+    profile.some(row => row.capability === spanishTopics[topic] && row.status === 'needs_support')
+  const scaffold = topicNeedsHelp || path?.support === 'scaffold' || assisted ||
     (preferences.pace === 'slow_clear' && preferences.goal === 'confidence')
   const depth = preferences.explanation_depth
   const explanation = depth === 'very_simple' || depth === 'detailed' ? depth : scaffold ? 'detailed' : 'normal'

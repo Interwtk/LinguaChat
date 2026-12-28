@@ -41,3 +41,8 @@ for (const input of [{ text: 'Why?' }, { assisted: true }, { courseId: 'es' }]) 
 }
 assert.deepEqual(plan({ courseId: 'es' }).memory, [])
 console.log('Chat policy: account-local evidence, course isolation, protected replies and spacing passed.')
+const es = { courseId: 'es', level: 'ES-Pre-A1', topic: 'likes' }
+model.teachingHistory.forEach(x => { x.capability = 'es:express_preferences' })
+assert.equal(plan(es).preferences.explanation_depth, 'detailed')
+assert.equal(plan({ ...es, topic: 'name' }).preferences.explanation_depth, 'normal')
+assert.equal(plan(es).prompt, null)
