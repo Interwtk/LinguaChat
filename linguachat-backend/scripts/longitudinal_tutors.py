@@ -118,9 +118,9 @@ def local_run(case: Case) -> dict[str, ChatResult]:
                for other, marker in MARKERS.items() if other != turn.actor):
             raise ValueError("mixed account history")
         if case.target == "es":
-            # Spanish Pre-A1 only consumes a topic and detail, never invent state.
-            reply = es_tutor.respond(turn.message, case.topic,
-                                     explanation_depth=req["tutor_preferences"]["explanation_depth"])
+            reply = es_tutor.contextual_response(
+                turn.message, case.topic, history=history, level=level, assistance=req["assistance"],
+                explanation_depth=req["tutor_preferences"]["explanation_depth"])
         else:
             profile = dict(native_language={"base": req["native_language"]},
                            optional_context=req["optional_context"], assistance=req["assistance"],
@@ -224,7 +224,7 @@ def diagnostic() -> dict:
         "turns": sum(len(conversation(case)) for case in PAIRS),
         "cells": cells, "critical": CRITICAL, "minimums": THRESHOLDS, "rubric": RUBRIC,
         "acceptance": "blocked", "variants_per_cell": 1, "review": "pending",
-        "limitations": ("Spanish Pre-A1 only, with no assistance labels. Absent labels do not mean "
+        "limitations": ("Spanish grammar remains Pre-A1. Missing assistance labels do not imply "
                         "unearned progress. Automatic proxies cannot establish proficiency or human learning."),
     }
 

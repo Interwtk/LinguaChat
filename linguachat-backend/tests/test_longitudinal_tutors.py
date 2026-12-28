@@ -121,3 +121,18 @@ def test_diagnostic_refuses_unscoped_or_aliased_sessions(monkeypatch):
         monkeypatch.setattr(protocol, "_memory_id", lambda *_: key)
         with pytest.raises(ValueError, match="separate memory"):
             local_run(PAIRS[0])
+
+
+def test_local_recall_scaffolds_and_assistance_across_levels():
+    for target in ("en", "es"):
+        prompts = set()
+        for case in PAIRS:
+            if case.target != target:
+                continue
+            answers = local_run(case)
+            checks = indicators(case, answers)
+            assert checks["recall"] and checks["isolation"] and checks["assistance_marked"]
+            prompts.add(answers["recall"].learning_action.prompt)
+            if checks["recurrence"]:
+                assert checks["adapted_retry"]
+        assert len(prompts) == 6

@@ -394,7 +394,9 @@ def chat(req: ChatRequest, response: Response, request: Request, subject: str | 
             # The Spanish course's local practice partner: its own rules, its own
             # course-scoped memory and the same safety policy.
             topic = _safe_topic(req.optional_context.get("topic")) if isinstance(req.optional_context, dict) else None
-            result = es_tutor.respond(message, topic, explanation_depth=tutor_preferences.get("explanation_depth"))
+            result = es_tutor.contextual_response(
+                message, topic, level=req.level, history=history, assistance=req.assistance,
+                explanation_depth=tutor_preferences.get("explanation_depth"))
             result.detected_language = native_language
             out = screen_reply(result.reply, result.correction, result.explanation, result.suggestion)
             if out.action != ALLOW:

@@ -145,3 +145,30 @@ def test_nested_metadata_cannot_break_chat_or_smuggle_words():
             "status": [], "preferred_strategy": {}}]
     assert _safe_learning_memory(raw) == [{"rule": "article", "bases": ["hour"], "due": False}]
     assert chat("Hello", memory=raw) is not None
+
+
+def test_recurring_due_rule_precedes_observed_due_rule():
+    result = chat("I like my new job.", memory=[
+        {"rule": "article", "due": True, "status": "observed"},
+        {"rule": "third_person", "due": True, "status": "recurring"},
+    ])
+    assert result["analysis"]["retrieval"]["rule"] == "third_person"
+
+
+@pytest.mark.parametrize("target,start,query", [
+    ("en", "My fictional island is called ", "What is the name of my island?"),
+    ("es", "Mi isla ficticia se llama ", "¿Cómo se llama mi isla?"),
+])
+def test_story_recall_in_local_chat(target, start, query):
+    def send(text, user):
+        response = client.post("/chat", json=dict(message=text, level="B2", target_language=target,
+                               session_id="story-session-synthetic-000" + user))
+        assert response.status_code == 200
+        return response.json()["reply"]
+
+    send(start + "Luna.", "1")
+    send(start + "Nube.", "2")
+    send(start + "Brisa.", "1")
+    assert "Brisa" in send(query, "1")
+    assert "Nube" in send(query, "2")
+    assert "Brisa" not in send(query, "3")

@@ -130,3 +130,18 @@ def test_remembered_topics_cannot_carry_contact_or_credentials():
     for value in ("test@example.test", "Bearer private-fixture", "123456789", "x" * 29 + " test@example.test"):
         assert not _safe_optional_context({"remembered_like": value})
     assert _safe_optional_context({"remembered_like": "music"}) == {"remembered_like": "music"}
+
+
+def test_write_after_expiry_cannot_revive_context_without_prior_read():
+    now = [0]
+    memory = ConversationMemory(idle_seconds=10, clock=lambda: now[0])
+    for key in ("note", "add"):
+        memory.note_user_turn(key, "old")
+        memory.add(key, "old", _result(), LanguageLevel.A1)
+    now[0] = 11
+    memory.note_user_turn("note", "new")
+    memory.add("add", "new", _result(), LanguageLevel.A1)
+    assert memory.get("note") == []
+    assert memory.recent_user_turns("add") == []
+    assert memory.recent_user_turns("note") == ["new"]
+    assert [item["user"] for item in memory.get("add")] == ["new"]

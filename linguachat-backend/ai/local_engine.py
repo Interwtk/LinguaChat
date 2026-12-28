@@ -491,7 +491,9 @@ def _retrieval_expected(rule: str, base: str) -> str:
 
 def retrieval_action(profile: dict | None, lang: str) -> tuple[LearningAction, dict] | None:
     """A delayed retrieval for the first DUE difficulty the device sent, or None."""
-    for item in (profile or {}).get("learning_memory") or []:
+    due = (profile or {}).get("learning_memory") or []
+    # Stable ordering keeps the device's priority within each group.
+    for item in sorted(due, key=lambda entry: entry.get("status") != "recurring"):
         rule = item.get("rule")
         if not item.get("due") or rule not in RETRIEVAL_ITEMS:
             continue
@@ -619,6 +621,11 @@ def generate_local_response(
             focus=say("focus_practice", lang),
             word_to_use="because" if level in {LanguageLevel.A1, LanguageLevel.A2} else "although",
         )
+
+    from ai.story_context import story_turn
+    story = story_turn(message, history, level)
+    if story:
+        return story
 
     # P5: one evaluation through the contract (ai/chat_evaluation.py), validated
     # before anything below uses it. Imported here: chat_evaluation → adapters →

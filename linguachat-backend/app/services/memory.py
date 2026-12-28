@@ -67,6 +67,7 @@ class ConversationMemory:
         """The last three things the learner wrote, masked, for reading context only."""
         with self._lock:
             now = self._clock()
+            self._expire(now)
             turns = self._recent_user.setdefault(session_id, [])
             turns.append(_safe_text(message))
             self._recent_user[session_id] = turns[-3:]
@@ -130,6 +131,7 @@ class ConversationMemory:
 
         with self._lock:
             now = self._clock()
+            self._expire(now)
             history = self._store.setdefault(session_id, [])
             history.append(interaction)
             self._store[session_id] = history[-self.max_interactions :]

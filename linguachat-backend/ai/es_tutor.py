@@ -216,6 +216,25 @@ def _reaction(topic: str, f: str, name: str | None) -> str:
     return REACT[topic].replace("{n}", f", {name}" if name else "")
 
 
+def contextual_response(message, topic, *, level, history, assistance, explanation_depth):
+    from ai.chat_evaluation import _evaluation, safe_assistance
+    from ai.story_context import story_turn
+
+    result = story_turn(message, history, level, spanish=True)
+    if result:
+        result.target_language = TARGET
+        result.analysis["course"] = "es"
+    else:
+        result = respond(message, topic, explanation_depth=explanation_depth)
+    if safe_assistance(assistance) != "none":
+        result.evaluation = _evaluation(None, "none", [], "assisted")
+    if result.correction and any(item.get("correction") == result.correction
+                                 and item.get("user") == message.strip() for item in history[-3:]):
+        result.learning_action = LearningAction(
+            type="rewrite", prompt="Compare the two sentences. Find the difference, then rewrite yours from memory.")
+    return result
+
+
 def respond(message: str, topic: str | None = None, *, explanation_depth: str | None = None) -> ChatResult:
     topic = topic if topic in TOPICS else "name"
     f = _fold(message)
