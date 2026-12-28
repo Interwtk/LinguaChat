@@ -37,6 +37,9 @@ INTENDED_CHANGES: dict[str, str] = {
     "昨日学校に行きました。": "P5 block C: a non-Latin script is not English (was 'insufficient')",
     "ذهبت إلى المدرسة أمس مع أخي.": "P5 block C: a non-Latin script is not English (was 'insufficient')",
 }
+# Field-level changes captured on 2d45c7f after checking the block C criteria.
+# Keep the historical fixture untouched for the independent drift check below.
+BLOCK_C = json.loads((Path(__file__).parent / "fixtures" / "chat_block_c_delta.json").read_text(encoding="utf-8"))
 NEW_VERDICT = {"My sister like cats.": "error"}
 
 
@@ -74,8 +77,6 @@ def chat(message, lang="es", session=None, **extra):
 
 @pytest.mark.parametrize("case_id", sorted(GOLDEN))
 def test_chat_matches_phase5_reference(case_id):
-    if intended(case_id):
-        pytest.skip(f"intended change: {intended(case_id)}")      # compared in test_intended_changes_are_the_only_ones
     conversation_memory.clear()
     case = next(c for c in chat_golden.cases() if c["id"] == case_id)
     got = chat_golden.replay(client, case)
@@ -85,7 +86,11 @@ def test_chat_matches_phase5_reference(case_id):
         assert g["status"] == w["status"] and g["provider"] == w["provider"]
         body = dict(g["body"])
         evaluation = body.pop("evaluation", None)
-        assert body == w["body"], case_id
+        expected = w["body"]
+        if intended(case_id):
+            assert len(want) == 1
+            expected = {**expected, **BLOCK_C[case_id]}
+        assert body == expected, case_id
         if w["body"].get("analysis") and w["body"]["analysis"].get("verdict") not in {"translation", None}:
             assert evaluation and evaluation["version"] == CHAT_EVALUATION_VERSION
 
@@ -99,6 +104,8 @@ def test_intended_changes_are_the_only_ones():
             g.pop("evaluation", None)
         if got != [r["body"] for r in GOLDEN[case["id"]]["responses"]]:
             changed.append(case["id"])
+    assert set(BLOCK_C) == {key for key in GOLDEN if intended(key)}
+    assert set(changed) == {key for key, delta in BLOCK_C.items() if delta}
     unexplained = [c for c in changed if not intended(c)]
     assert not unexplained, unexplained
     # and every listed change really is one (no stale exemptions)

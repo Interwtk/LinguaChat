@@ -22,6 +22,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from ai.es_repairs import agreement
 from ai.schemas import ChatMode, ChatResult, LanguageInfo, LearningAction
 
 TARGET = LanguageInfo(code="es", base="es", name="Spanish")
@@ -224,9 +225,30 @@ def contextual_response(message, topic, *, level, history, assistance, explanati
     if result:
         result.target_language = TARGET
         result.analysis["course"] = "es"
+    elif checked := agreement(message):
+        rule, correction = checked
+        if correction:
+            explanation = rule.hint
+            if explanation_depth == "detailed":
+                explanation += " " + rule.detail
+            result = _result("Revisa la forma verbal.", "error", correction=correction,
+                             explanation=explanation, findings=[{"type": "es_verb_agreement"}])
+            result.learning_action = LearningAction(type="rewrite", prompt=rule.practice)
+        else:
+            result = _result("El verbo concuerda con el sujeto. ¿Puedes cambiar el sujeto y adaptar el verbo?",
+                             "no_issue_detected", findings=[{"type": "es_agreement_checked"}])
     else:
         result = respond(message, topic, explanation_depth=explanation_depth)
-    if safe_assistance(assistance) != "none":
+        if result.analysis["verdict"] == "no_issue_detected" and topic in {"likes", "wants"}:
+            phrase = _fold(message)
+            article = re.fullmatch(r"(?:quiero|me gusta) (?:un|una|el|la) (\w+)", phrase)
+            if article and article[1] in NOUNS and not _article_error(phrase):
+                result.analysis["findings"].insert(0, {"type": "es_article_checked"})
+    copied = any(item.get("correction") and _fold(item["correction"]) == _fold(message)
+                 for item in history[-3:])
+    if copied:
+        result.evaluation = _evaluation(None, "none", [], "copied")
+    elif safe_assistance(assistance) != "none":
         result.evaluation = _evaluation(None, "none", [], "assisted")
     if result.correction and any(item.get("correction") == result.correction
                                  and item.get("user") == message.strip() for item in history[-3:]):

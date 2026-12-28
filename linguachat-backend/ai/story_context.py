@@ -13,6 +13,22 @@ _TASKS = {
 }
 
 
+# Guided practice allows combinations of scenery words and fictional names.
+# Check the actual fact, including when it came from replayed client history.
+_GUIDED_WORDS = frozenset("""
+blue red gold green white silver sunny quiet little new old north south east west
+moon sun star sky lake river forest hill valley beach garden sea mountain bay
+cloud snow rose spring rainbow wind tree stone light meadow pine oak
+alba duna faro luna brisa nube aurora solaria
+""".split())
+
+
+def guided_place(name):
+    # Invented place names can also combine three closed syllables.
+    invented = re.fullmatch(r"(?:vel|mir|tor|cal|lin)(?:no|ve|la|ri|sa)(?:ra|lo|na|ro|va)", name)
+    return bool(invented) or all(word in _GUIDED_WORDS for word in name.split())
+
+
 def story_turn(message, history, level, *, spanish=False):
     noun = "ciudad|isla|aldea" if spanish else "city|island|village"
     statement = (rf"mi ({noun}) (?:imaginaria|ficticia) se llama " if spanish else
@@ -36,6 +52,10 @@ def story_turn(message, history, level, *, spanish=False):
                 break
     if not fact:
         return None
+    if not spanish:
+        from ai.guided_scope import guided_mode
+        if guided_mode() and not guided_place(fact[2].lower()):
+            return None
     task = _TASKS[level.value][int(spanish)]
     reply = f"Se llama {fact[2]}. {task}" if spanish else f"It's called {fact[2]}. {task}"
     return ChatResult(reply=reply, mode=ChatMode.CHAT, correction=None, suggestion=None,

@@ -25,7 +25,10 @@ export function safeAnalysis(raw, evaluation = null) {
   const r = raw.retrieval
   const retrieval = r && RULE_ID.test(r.rule || '') && /^[a-z]{1,20}$/.test(String(r.expected || '').toLowerCase()) && BASE.test(r.base || '')
     ? { rule: r.rule, expected: String(r.expected).toLowerCase(), base: r.base } : null
+  const cue = raw.course === 'es' && raw.engine === 'es_local_rules' && Array.isArray(raw.findings)
+    ? raw.findings[0]?.type : null
   return {
+    ...(['es_article_checked', 'es_agreement_checked', 'es_gender_article', 'es_verb_agreement'].includes(cue) ? { spanishCue: cue } : {}),
     verdict: typeof raw.verdict === 'string' ? raw.verdict : null,
     confidence: typeof raw.confidence === 'string' ? raw.confidence : null,
     strategy: typeof raw.strategy === 'string' ? raw.strategy : null,

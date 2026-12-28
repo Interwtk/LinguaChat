@@ -4,6 +4,7 @@ import { LinguaAvatar } from '../ui/LinguaAvatar'
 import { ListeningTurn } from '../chat/ListeningTurn.jsx'
 import { sendChatMessage } from '../../services/api'
 import { captureLearnerAccess } from '../../auth/localLease.js'
+import { spanishCue, spanishDepth } from '../../learning/engine/spanishChatSupport.js'
 import { getCourse } from '../../learning/courses/registry.js'
 
 /*
@@ -95,15 +96,21 @@ function Conversation({ onExit }) {
       message: text, history, sessionId: `${sessionId}:${activeCourse}`,
       nativeLanguage: nativeLanguageInfo, interfaceLanguage: interfaceLanguageInfo,
       targetLanguage: { code: lang, base: lang, name: lang },
+      tutorPreferences: lang === 'es' ? {
+        explanation_depth: spanishDepth(messages, lastLingua?.focus, tutorPreferences?.explanation_depth),
+      } : null,
       topicContext: lastLingua?.focus ? { topic: lastLingua.focus } : null,
       assistance: assisted ? 'suggestion_sent' : 'none',
     })
     pending.current = false
     if (!access.valid()) return
     setAssisted(false); setSending(false)
+    const copied = [lastLingua?.correction, lastLingua?.suggestion].includes(text)
+    const cue = lang === 'es' && spanishCue(reply, lastLingua?.focus, assisted || copied)
     setMessages(list => !access.valid() ? list : [...list.slice(1 - MAX_KEPT), {
       id: `l-${Date.now()}`, role: 'lingua', text: reply.reply, focus: reply.focus || (lastLingua?.focus === 'goodbye' && !reply.isFallback && reply.provider !== 'safety' ? 'name' : lastLingua?.focus) || null,
       correction: reply.correction, explanation: reply.explanation, suggestion: reply.suggestion,
+      ...(cue ? { cue } : {}),
       offline: Boolean(reply.isFallback),
       // a safety reply is written in the learner's own language, not the target one
       safety: reply.provider === 'safety',

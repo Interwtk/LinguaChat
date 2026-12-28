@@ -224,7 +224,7 @@ def diagnostic() -> dict:
         "turns": sum(len(conversation(case)) for case in PAIRS),
         "cells": cells, "critical": CRITICAL, "minimums": THRESHOLDS, "rubric": RUBRIC,
         "acceptance": "blocked", "variants_per_cell": 1, "review": "pending",
-        "limitations": ("Spanish grammar remains Pre-A1. Missing assistance labels do not imply "
+        "limitations": ("Spanish rules cover selected structures only. Missing assistance labels do not imply "
                         "unearned progress. Automatic proxies cannot establish proficiency or human learning."),
     }
 

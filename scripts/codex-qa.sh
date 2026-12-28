@@ -15,6 +15,7 @@ node .github/scripts/check-foundry-automation.mjs
 node linguachat-frontend/scripts/check-queue-recovery.mjs
 (
   cd linguachat-frontend
+  node scripts/check-persistent-chat.mjs
   npm run check:all
   npm run build
   npm run check:i18n

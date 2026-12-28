@@ -450,7 +450,10 @@ def chat(req: ChatRequest, response: Response, request: Request, subject: str | 
         if activity:
             result.reply, result.correction, result.explanation = activity, None, None
         elif guided and result.mode != ChatMode.TRANSLATION and not verdict.care_note:
-            if not in_scope(message, result.correction):
+            # Only the local English story parser can mark a fully matched
+            # exercise with a name from its guided vocabulary.
+            story = (result.analysis or {}).get("story") is True
+            if not story and not in_scope(message, result.correction):
                 response.headers["X-LinguaChat-Provider"] = "guided"
                 return _guided_result(native_language, target_language, (result.analysis or {}).get("verdict"))
             result.reply = neutral_reply(result.reply)

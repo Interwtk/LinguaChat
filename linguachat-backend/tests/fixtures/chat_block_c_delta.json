@@ -1,0 +1,388 @@
+{
+  "single:ar:Ayer fui a la escuela con mi hermano.": {
+    "analysis": {
+      "confidence": "medium",
+      "findings": [],
+      "language": "ar",
+      "source": "local_rules",
+      "verdict": "not_english"
+    },
+    "reply": "Let's try it in English! Start with something short, like: I am ...",
+    "suggestion": "حاول أن تجيب بجملة قصيرة بالإنجليزية."
+  },
+  "single:ar:Hola, yo quiero un café con leche, por favor.": {
+    "analysis": {
+      "confidence": "medium",
+      "findings": [],
+      "language": "ar",
+      "source": "local_rules",
+      "verdict": "not_english"
+    },
+    "reply": "Let's try it in English! Start with something short, like: I am ...",
+    "suggestion": "حاول أن تجيب بجملة قصيرة بالإنجليزية."
+  },
+  "single:ar:Ich bin heute sehr müde und habe keine Zeit.": {
+    "analysis": {
+      "confidence": "medium",
+      "findings": [],
+      "language": "ar",
+      "source": "local_rules",
+      "verdict": "not_english"
+    },
+    "reply": "Let's try it in English! Start with something short, like: I am ...",
+    "suggestion": "حاول أن تجيب بجملة قصيرة بالإنجليزية."
+  },
+  "single:ar:Je suis très content, merci pour le café.": {
+    "analysis": {
+      "confidence": "medium",
+      "findings": [],
+      "language": "ar",
+      "source": "local_rules",
+      "verdict": "not_english"
+    },
+    "reply": "Let's try it in English! Start with something short, like: I am ...",
+    "suggestion": "حاول أن تجيب بجملة قصيرة بالإنجليزية."
+  },
+  "single:ar:My sister like cats.": {
+    "analysis": {
+      "confidence": "medium",
+      "corrected": "My sister likes cats.",
+      "findings": [
+        {
+          "confidence": "medium",
+          "facts": {
+            "base": "like",
+            "fixed": "likes",
+            "noun_subject": true,
+            "subject": "My sister"
+          },
+          "original": "like",
+          "replacement": "likes",
+          "rule": "third_person"
+        }
+      ],
+      "language": "ar",
+      "source": "local_rules",
+      "strategy": "brief_explanation",
+      "uses": [],
+      "verdict": "error"
+    },
+    "correction": "My sister likes cats.",
+    "explanation": "‏My sister شخص أو شيء واحد مثل he أو she، لذلك يأخذ الفعل في المضارع ‎-s‎: My sister likes.",
+    "focus": "مطابقة الفعل (he/she/it)",
+    "learning_action": {
+      "expected": null,
+      "options": null,
+      "prompt": "اكتبها مرة أخرى مستخدمًا: \"My sister likes cats.\"",
+      "type": "rewrite"
+    },
+    "mode": "correction",
+    "reply": "Almost! We say: \"My sister likes cats.\" Tell me one more thing about it.",
+    "suggestion": "قل الجملة المصحّحة مرة أخرى ثم تابع.",
+    "word_to_use": null
+  },
+  "single:ar:ذهبت إلى المدرسة أمس مع أخي.": {},
+  "single:ar:昨日学校に行きました。": {
+    "analysis": {
+      "confidence": "medium",
+      "findings": [],
+      "language": "ar",
+      "source": "local_rules",
+      "verdict": "not_english"
+    },
+    "reply": "Let's try it in English! Start with something short, like: I am ...",
+    "suggestion": "حاول أن تجيب بجملة قصيرة بالإنجليزية."
+  },
+  "single:en:Ayer fui a la escuela con mi hermano.": {
+    "analysis": {
+      "confidence": "medium",
+      "findings": [],
+      "language": "en",
+      "source": "local_rules",
+      "verdict": "not_english"
+    },
+    "reply": "Let's try it in English! Start with something short, like: I am ...",
+    "suggestion": "Try answering with a short sentence in English."
+  },
+  "single:en:Hola, yo quiero un café con leche, por favor.": {
+    "analysis": {
+      "confidence": "medium",
+      "findings": [],
+      "language": "en",
+      "source": "local_rules",
+      "verdict": "not_english"
+    },
+    "reply": "Let's try it in English! Start with something short, like: I am ...",
+    "suggestion": "Try answering with a short sentence in English."
+  },
+  "single:en:Ich bin heute sehr müde und habe keine Zeit.": {
+    "analysis": {
+      "confidence": "medium",
+      "findings": [],
+      "language": "en",
+      "source": "local_rules",
+      "verdict": "not_english"
+    },
+    "reply": "Let's try it in English! Start with something short, like: I am ...",
+    "suggestion": "Try answering with a short sentence in English."
+  },
+  "single:en:Je suis très content, merci pour le café.": {
+    "analysis": {
+      "confidence": "medium",
+      "findings": [],
+      "language": "en",
+      "source": "local_rules",
+      "verdict": "not_english"
+    },
+    "reply": "Let's try it in English! Start with something short, like: I am ...",
+    "suggestion": "Try answering with a short sentence in English."
+  },
+  "single:en:My sister like cats.": {
+    "analysis": {
+      "confidence": "medium",
+      "corrected": "My sister likes cats.",
+      "findings": [
+        {
+          "confidence": "medium",
+          "facts": {
+            "base": "like",
+            "fixed": "likes",
+            "noun_subject": true,
+            "subject": "My sister"
+          },
+          "original": "like",
+          "replacement": "likes",
+          "rule": "third_person"
+        }
+      ],
+      "language": "en",
+      "source": "local_rules",
+      "strategy": "brief_explanation",
+      "uses": [],
+      "verdict": "error"
+    },
+    "correction": "My sister likes cats.",
+    "explanation": "My sister is one person or thing, like he or she, so the present verb takes -s: My sister likes.",
+    "focus": "Verb agreement (he/she/it)",
+    "learning_action": {
+      "expected": null,
+      "options": null,
+      "prompt": "Write it again using: \"My sister likes cats.\"",
+      "type": "rewrite"
+    },
+    "mode": "correction",
+    "reply": "Almost! We say: \"My sister likes cats.\" Tell me one more thing about it.",
+    "suggestion": "Say the corrected sentence once more, then keep going.",
+    "word_to_use": null
+  },
+  "single:en:ذهبت إلى المدرسة أمس مع أخي.": {
+    "analysis": {
+      "confidence": "medium",
+      "findings": [],
+      "language": "en",
+      "source": "local_rules",
+      "verdict": "not_english"
+    },
+    "reply": "Let's try it in English! Start with something short, like: I am ...",
+    "suggestion": "Try answering with a short sentence in English."
+  },
+  "single:en:昨日学校に行きました。": {
+    "analysis": {
+      "confidence": "medium",
+      "findings": [],
+      "language": "en",
+      "source": "local_rules",
+      "verdict": "not_english"
+    },
+    "reply": "Let's try it in English! Start with something short, like: I am ...",
+    "suggestion": "Try answering with a short sentence in English."
+  },
+  "single:es:Ayer fui a la escuela con mi hermano.": {
+    "analysis": {
+      "confidence": "medium",
+      "findings": [],
+      "language": "es",
+      "source": "local_rules",
+      "verdict": "not_english"
+    },
+    "reply": "Let's try it in English! Start with something short, like: I am ...",
+    "suggestion": "Intenta responder con una frase corta en inglés."
+  },
+  "single:es:Hola, yo quiero un café con leche, por favor.": {},
+  "single:es:Ich bin heute sehr müde und habe keine Zeit.": {
+    "analysis": {
+      "confidence": "medium",
+      "findings": [],
+      "language": "es",
+      "source": "local_rules",
+      "verdict": "not_english"
+    },
+    "reply": "Let's try it in English! Start with something short, like: I am ...",
+    "suggestion": "Intenta responder con una frase corta en inglés."
+  },
+  "single:es:Je suis très content, merci pour le café.": {
+    "analysis": {
+      "confidence": "medium",
+      "findings": [],
+      "language": "es",
+      "source": "local_rules",
+      "verdict": "not_english"
+    },
+    "reply": "Let's try it in English! Start with something short, like: I am ...",
+    "suggestion": "Intenta responder con una frase corta en inglés."
+  },
+  "single:es:My sister like cats.": {
+    "analysis": {
+      "confidence": "medium",
+      "corrected": "My sister likes cats.",
+      "findings": [
+        {
+          "confidence": "medium",
+          "facts": {
+            "base": "like",
+            "fixed": "likes",
+            "noun_subject": true,
+            "subject": "My sister"
+          },
+          "original": "like",
+          "replacement": "likes",
+          "rule": "third_person"
+        }
+      ],
+      "language": "es",
+      "source": "local_rules",
+      "strategy": "brief_explanation",
+      "uses": [],
+      "verdict": "error"
+    },
+    "correction": "My sister likes cats.",
+    "explanation": "My sister es una sola persona o cosa, como he o she; por eso el verbo en presente lleva -s: My sister likes.",
+    "focus": "Concordancia del verbo (he/she/it)",
+    "learning_action": {
+      "expected": null,
+      "options": null,
+      "prompt": "Escríbela otra vez usando: \"My sister likes cats.\"",
+      "type": "rewrite"
+    },
+    "mode": "correction",
+    "reply": "Almost! We say: \"My sister likes cats.\" Tell me one more thing about it.",
+    "suggestion": "Di la frase corregida una vez más y sigue.",
+    "word_to_use": null
+  },
+  "single:es:ذهبت إلى المدرسة أمس مع أخي.": {
+    "analysis": {
+      "confidence": "medium",
+      "findings": [],
+      "language": "es",
+      "source": "local_rules",
+      "verdict": "not_english"
+    },
+    "reply": "Let's try it in English! Start with something short, like: I am ...",
+    "suggestion": "Intenta responder con una frase corta en inglés."
+  },
+  "single:es:昨日学校に行きました。": {
+    "analysis": {
+      "confidence": "medium",
+      "findings": [],
+      "language": "es",
+      "source": "local_rules",
+      "verdict": "not_english"
+    },
+    "reply": "Let's try it in English! Start with something short, like: I am ...",
+    "suggestion": "Intenta responder con una frase corta en inglés."
+  },
+  "single:ja:Ayer fui a la escuela con mi hermano.": {
+    "analysis": {
+      "confidence": "medium",
+      "findings": [],
+      "language": "ja",
+      "source": "local_rules",
+      "verdict": "not_english"
+    },
+    "reply": "Let's try it in English! Start with something short, like: I am ...",
+    "suggestion": "英語の短い文で答えてみましょう。"
+  },
+  "single:ja:Hola, yo quiero un café con leche, por favor.": {
+    "analysis": {
+      "confidence": "medium",
+      "findings": [],
+      "language": "ja",
+      "source": "local_rules",
+      "verdict": "not_english"
+    },
+    "reply": "Let's try it in English! Start with something short, like: I am ...",
+    "suggestion": "英語の短い文で答えてみましょう。"
+  },
+  "single:ja:Ich bin heute sehr müde und habe keine Zeit.": {
+    "analysis": {
+      "confidence": "medium",
+      "findings": [],
+      "language": "ja",
+      "source": "local_rules",
+      "verdict": "not_english"
+    },
+    "reply": "Let's try it in English! Start with something short, like: I am ...",
+    "suggestion": "英語の短い文で答えてみましょう。"
+  },
+  "single:ja:Je suis très content, merci pour le café.": {
+    "analysis": {
+      "confidence": "medium",
+      "findings": [],
+      "language": "ja",
+      "source": "local_rules",
+      "verdict": "not_english"
+    },
+    "reply": "Let's try it in English! Start with something short, like: I am ...",
+    "suggestion": "英語の短い文で答えてみましょう。"
+  },
+  "single:ja:My sister like cats.": {
+    "analysis": {
+      "confidence": "medium",
+      "corrected": "My sister likes cats.",
+      "findings": [
+        {
+          "confidence": "medium",
+          "facts": {
+            "base": "like",
+            "fixed": "likes",
+            "noun_subject": true,
+            "subject": "My sister"
+          },
+          "original": "like",
+          "replacement": "likes",
+          "rule": "third_person"
+        }
+      ],
+      "language": "ja",
+      "source": "local_rules",
+      "strategy": "brief_explanation",
+      "uses": [],
+      "verdict": "error"
+    },
+    "correction": "My sister likes cats.",
+    "explanation": "My sister は he や she と同じく一人（一つ）なので、現在形の動詞に -s が付きます：My sister likes。",
+    "focus": "動詞の形（he/she/it）",
+    "learning_action": {
+      "expected": null,
+      "options": null,
+      "prompt": "次の形を使ってもう一度書いてください：「My sister likes cats.」",
+      "type": "rewrite"
+    },
+    "mode": "correction",
+    "reply": "Almost! We say: \"My sister likes cats.\" Tell me one more thing about it.",
+    "suggestion": "直した文をもう一度言ってから、続けましょう。",
+    "word_to_use": null
+  },
+  "single:ja:ذهبت إلى المدرسة أمس مع أخي.": {
+    "analysis": {
+      "confidence": "medium",
+      "findings": [],
+      "language": "ja",
+      "source": "local_rules",
+      "verdict": "not_english"
+    },
+    "reply": "Let's try it in English! Start with something short, like: I am ...",
+    "suggestion": "英語の短い文で答えてみましょう。"
+  },
+  "single:ja:昨日学校に行きました。": {}
+}

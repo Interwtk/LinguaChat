@@ -54,6 +54,8 @@ export const PROVENANCES = Object.freeze(['free_chat', 'retrieval_prompt', 'miss
 export const CHAT_EVIDENCE_LIMIT = 120
 const RECENT_MS = 10 * 60 * 1000
 const DAY_MS = 86400000
+const MEMORY_MS = 90 * DAY_MS
+const knownRule = rule => typeof rule === 'string' && Object.hasOwn(CHAT_RULES, rule)
 // The learner model's spacing (REVIEW_STEPS_DAYS), by successes since the last error.
 const SPACING_DAYS = [1, 3, 7, 14]
 const STRATEGIES = ['brief_explanation', 'contrast_example', 'guided_retrieval']
@@ -66,7 +68,7 @@ const norm = text => words(text).join(' ')
 
 export function sanitizeChatEvidence(raw) {
   return (Array.isArray(raw) ? raw : []).filter(x => x && typeof x.id === 'string' && x.id.length <= 120
-    && CHAT_RULES[x.rule] && OBSERVATION_KINDS.includes(x.kind) && Number.isFinite(x.at)
+    && knownRule(x.rule) && OBSERVATION_KINDS.includes(x.kind) && Number.isSafeInteger(x.at) && x.at >= 0 && x.at <= 8640000000000000
     && PROVENANCES.includes(x.provenance)
     && (x.base == null || (typeof x.base === 'string' && /^[a-z]{1,20}$/.test(x.base)))
     && (x.strategy == null || STRATEGIES.includes(x.strategy)))
@@ -78,7 +80,7 @@ export function sanitizeChatEvidence(raw) {
 export function sanitizeForgotten(raw) {
   const out = {}
   for (const [rule, at] of Object.entries(raw && typeof raw === 'object' ? raw : {})) {
-    if (CHAT_RULES[rule] && Number.isFinite(at)) out[rule] = at
+    if (knownRule(rule) && Number.isFinite(at)) out[rule] = at
   }
   return out
 }
@@ -93,9 +95,9 @@ export function mergeChatEvidence(mine, theirs, myForgotten = {}, theirForgotten
   return { chatEvidence: sanitizeChatEvidence(visible([...byId.values()], forgotten)), chatForgotten: forgotten }
 }
 
-function ruleHistory(model, rule, beforeAt = Infinity) {
+function ruleHistory(model, rule, beforeAt) {
   return visible(sanitizeChatEvidence(model?.chatEvidence), sanitizeForgotten(model?.chatForgotten))
-    .filter(x => x.rule === rule && x.at < beforeAt)
+    .filter(x => x.rule === rule && x.at < beforeAt && x.at > beforeAt - MEMORY_MS)
 }
 
 /*
@@ -110,17 +112,32 @@ function ruleHistory(model, rule, beforeAt = Infinity) {
 export function classifyChatTurn({ turnId, at, message, analysis, provenance = 'free_chat', assisted = false, previous = null, model = null }) {
   if (!analysis || typeof analysis !== 'object') return { kind: 'not_evaluable', entries: [] }
   const entries = []
-  const msgWords = words(message)
   // P5: the evaluator may PROPOSE that the turn was a copy or assisted; that
   // only ever lowers a kind (chatAnalysis.safeAnalysis keeps nothing else).
   const proposedCopy = analysis.proposed === 'copied'
   assisted = assisted || analysis.proposed === 'assisted' || proposedCopy
-  const pending = previous?.retrieval && CHAT_RULES[previous.retrieval.rule] ? previous.retrieval : null
+  // A stale bubble after deletion, a course switch or a long break is not
+  // a live exercise. Require a matching prompt in this learner's record.
+  const offered = previous?.retrieval
+  const last = offered && knownRule(offered.rule) && ruleHistory(model, offered.rule, at).at(-1)
+  const pending = last?.kind === 'prompted' && last.base === offered.base &&
+    at - last.at <= RECENT_MS && RETRIEVAL_BASES[offered.rule].includes(offered.base) ? offered : null
 
   // 1) The answer to a delayed retrieval Lingua offered.
   if (pending) {
-    const hit = msgWords.includes(String(pending.expected).toLowerCase())
-    const missed = !hit && ((analysis.findings || []).some(f => f.rule === pending.rule) || msgWords.length <= 3)
+    const expected = String(pending.expected).toLowerCase()
+    const sameRuleError = (analysis.findings || []).some(f => f.rule === pending.rule && f.confidence !== 'low')
+    // "I need an answer" does not solve the article blank for "orange".
+    // Short conversational replies such as "ok" are not failed attempts.
+    const normalized = norm(message)
+    const exact = String(message).trim().toLowerCase().replace(/[.!]$/, '') === expected
+    const inContext = pending.rule === 'article'
+      ? (' ' + normalized + ' ').includes(' ' + expected + ' ' + pending.base + ' ')
+      : (analysis.uses || []).some(u => u.rule === pending.rule && u.base === pending.base && u.form === expected)
+    const hit = !sameRuleError && (exact || inContext)
+    const form = pending.base
+    const attempt = pending.rule === 'article' ? ['a', 'an'] : [form, form + 'ed', form + 'd', form + 's']
+    const missed = !hit && !assisted && (sameRuleError || attempt.includes(normalized))
     if (hit || missed) {
       entries.push({ id: `${turnId}:retrieval:${pending.rule}`, at, rule: pending.rule, provenance: 'retrieval_prompt',
         kind: hit ? (assisted ? 'assisted' : 'retrieval') : 'retrieval_failed', base: pending.base || null, strategy: null })
@@ -129,7 +146,7 @@ export function classifyChatTurn({ turnId, at, message, analysis, provenance = '
 
   // 2) Errors the tutor found.
   ;(analysis.findings || []).forEach((f, i) => {
-    if (!CHAT_RULES[f.rule] || (pending && f.rule === pending.rule)) return
+    if (!knownRule(f.rule) || (pending && f.rule === pending.rule)) return
     entries.push({ id: `${turnId}:error:${f.rule}:${i}`, at, rule: f.rule, provenance,
       kind: f.confidence === 'low' ? 'ambiguous' : 'error',
       base: /^[a-z]{1,20}$/.test(f.base || '') ? f.base : null,
@@ -139,7 +156,7 @@ export function classifyChatTurn({ turnId, at, message, analysis, provenance = '
   // 3) Correct uses — what they are worth depends on when and how.
   const correctionText = norm(previous?.correction)
   ;(analysis.uses || []).forEach((u, i) => {
-    if (!CHAT_RULES[u.rule] || (pending && u.rule === pending.rule)) return
+    if (!knownRule(u.rule) || (pending && u.rule === pending.rule)) return
     const history = ruleHistory(model, u.rule, at)
     const lastError = [...history].reverse().find(x => x.kind === 'error' || x.kind === 'retrieval_failed')
     const knownBases = new Set(history.map(x => x.base).filter(Boolean))
@@ -156,7 +173,7 @@ export function classifyChatTurn({ turnId, at, message, analysis, provenance = '
   })
 
   // 4) Bookkeeping: Lingua offered a retrieval in this reply.
-  if (analysis.retrieval && CHAT_RULES[analysis.retrieval.rule]) {
+  if (analysis.retrieval && knownRule(analysis.retrieval.rule)) {
     entries.push({ id: `${turnId}:prompted:${analysis.retrieval.rule}`, at: at + 1, rule: analysis.retrieval.rule,
       provenance: 'retrieval_prompt', kind: 'prompted', base: analysis.retrieval.base || null, strategy: null })
   }
@@ -172,17 +189,26 @@ export function recordChatTurn(model, classification) {
   if (!model || !classification?.entries?.length) return false
   const before = sanitizeChatEvidence(model.chatEvidence)
   const ids = new Set(before.map(x => x.id))
-  const fresh = classification.entries.filter(x => !ids.has(x.id))
+  const fresh = sanitizeChatEvidence(classification.entries).filter(x => !ids.has(x.id))
   if (!fresh.length) return false
   const forgotten = sanitizeForgotten(model.chatForgotten)
+  // Compact on the next observation. Persist the cutoff so a stale tab cannot
+  // restore retired evidence. The independent read cutoff also works offline.
+  const cutoff = fresh.at(-1).at - MEMORY_MS
+  for (const rule of Object.keys(CHAT_RULES)) {
+    if (cutoff > (forgotten[rule] ?? 0)) forgotten[rule] = cutoff
+  }
+  model.chatForgotten = forgotten
   model.chatEvidence = sanitizeChatEvidence(visible([...before, ...fresh], forgotten))
   return true
 }
 
 /* Forget a rule entirely (the learner asked, or a reset of that memory). */
 export function forgetChatRule(model, rule, atMs = Date.now()) {
-  if (!model || !CHAT_RULES[rule]) return false
-  model.chatForgotten = { ...sanitizeForgotten(model.chatForgotten), [rule]: atMs }
+  if (!model || !knownRule(rule)) return false
+  const forgotten = sanitizeForgotten(model.chatForgotten)
+  atMs = Math.max(forgotten[rule] ?? 0, atMs)
+  model.chatForgotten = { ...forgotten, [rule]: atMs }
   model.chatEvidence = sanitizeChatEvidence(model.chatEvidence).filter(x => x.rule !== rule || x.at > atMs)
   return true
 }
@@ -214,7 +240,7 @@ function asTeachingHistory(entries, rule) {
  */
 export function chatDifficulties(model, atMs = Date.now()) {
   const entries = visible(sanitizeChatEvidence(model?.chatEvidence), sanitizeForgotten(model?.chatForgotten))
-    .filter(x => x.at <= atMs)
+    .filter(x => x.at <= atMs && x.at > atMs - MEMORY_MS)
   const out = []
   for (const rule of Object.keys(CHAT_RULES)) {
     const own = entries.filter(x => x.rule === rule)
@@ -257,12 +283,14 @@ const RETRIEVAL_BASES = {
 export function learningMemoryPayload(model, atMs = Date.now()) {
   // The local tutor offers one due prompt. Prefer the longest wait, then
   // a recurring difficulty. Preserve other rules for contextual feedback.
+  const coolingDown = visible(sanitizeChatEvidence(model?.chatEvidence), sanitizeForgotten(model?.chatForgotten))
+    .some(x => x.kind === 'prompted' && x.at <= atMs && atMs - x.at < RECENT_MS)
   return chatDifficulties(model, atMs).sort((a, b) =>
     Number(b.due) - Number(a.due) || a.nextDueAt - b.nextDueAt ||
     Number(b.status === 'recurring') - Number(a.status === 'recurring')
   ).slice(0, 8).map(d => ({
-    rule: d.rule, status: d.status, due: d.due,
-    bases: d.due ? d.bases.filter(word => RETRIEVAL_BASES[d.rule].includes(word)) : [],
+    rule: d.rule, status: d.status, due: d.due && !coolingDown,
+    bases: d.due && !coolingDown ? d.bases.filter(word => RETRIEVAL_BASES[d.rule].includes(word)) : [],
     ...(d.preferredStrategy ? { preferred_strategy: d.preferredStrategy } : {}),
   }))
 }

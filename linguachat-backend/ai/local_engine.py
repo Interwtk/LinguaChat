@@ -475,7 +475,7 @@ RETRIEVAL_ITEMS = {
         ("orange", "Can I have ____ (a/an) {base}, please?"),
         ("umbrella", "I need ____ (a/an) {base} today."),
         ("hour", "The film is ____ (a/an) {base} long."),
-        ("idea", "That is ____ (a/an) good {base}."),
+        ("idea", "That is ____ (a/an) {base}."),
     ],
 }
 
