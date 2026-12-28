@@ -793,7 +793,7 @@ const block = (type, format, source = 'planner') => ({ id: `${type}:${format}`, 
   const send = new AsyncFunction('text', 'deps', 'with (deps) { ' + context.slice(start + signature.length, end) + ' }')
   const reply = { reply: 'Reply from A', connectionMessage: 'Connected as A', correction: null }
 
-  async function checkChatLease(mode) {
+  async function checkChatLease(mode, offlinePolicy = false) {
     let owner = 'A'
     let resolveReply
     let requestCount = 0
@@ -851,12 +851,17 @@ const block = (type, format, source = 'planner') => ({ id: `${type}:${format}`, 
       // P3: the learning record of a chat turn (chatEvidence.js) and its translator
       assisted: false,
       tRef: { current: key => key },
-      chatPlan, applyChatPlan,
+      loadChatPlan: async () => offlinePolicy ? null : { chatPlan, applyChatPlan },
+      learningMemoryPayload: () => [],
       classifyChatTurn: () => ({ kind: 'not_evaluable', entries: [] }),
       recordChatTurn: () => false,
       saveLearnerModel: () => true,
     }
     const pending = send('Hello', deps)
+    if (mode === 'switched-during-import') owner = 'B'
+    // Allow the lazy policy module to resolve before simulating in-flight HTTP.
+    await Promise.resolve()
+    if (mode === 'switched-during-import') assert.equal(requestCount, 0, 'no HTTP after lease change')
     let alreadyFlushed = 0
     if (mode === 'duplicate-mid-flush') {
       // React can render the learner message while HTTP is still pending.
@@ -935,6 +940,8 @@ const block = (type, format, source = 'planner') => ({ id: `${type}:${format}`, 
   }
 
   await checkChatLease('current')
+  await checkChatLease('current', true)
+  await checkChatLease('switched-during-import')
   await checkChatLease('duplicate-inflight')
   await checkChatLease('duplicate-settled')
   await checkChatLease('duplicate-mid-flush')

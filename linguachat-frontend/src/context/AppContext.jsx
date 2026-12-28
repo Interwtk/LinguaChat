@@ -79,8 +79,10 @@ import { episodeRequest } from '../learning/curriculum/episodeContent.js'
 const currentArc = () => episodesOfLevel(workingLevelId(loadLearnerModel()))
 const PROGRESS_RETRY_MS = 15000
 import { loadLearnerModel, saveLearnerModel, recordItemSeen } from '../learning/engine/learnerModel.js'
-import { classifyChatTurn, recordChatTurn } from '../learning/engine/chatEvidence.js'
-import { chatPlan, applyChatPlan } from '../learning/engine/chatPlan.js'
+import { classifyChatTurn, recordChatTurn, learningMemoryPayload } from '../learning/engine/chatEvidence.js'
+// Load the cross-level intent maps only on chat use. A missing offline
+// chunk falls back to the established device hints without changing ownership.
+const loadChatPlan = () => import('../learning/engine/chatPlan.js').catch(() => null)
 import { markFactUsed, rotateFactUsage, selectLearnerFact } from '../learning/engine/learnerFacts.js'
 import {
   loadMemoryContext, dismissTopic, recordTopicUse, recentTopicIds,
@@ -1743,8 +1745,10 @@ export function AppProvider({ children }) {
        * before their first message it does not, and after it, it does.
        */
       const learnerHasSpoken = messages.some(m => m.role === 'user')
+      const policy = await loadChatPlan()
+      if (!chatStillCurrent()) return
       const learner = loadLearnerModel()
-      const plan = chatPlan(learner, {
+      const plan = policy?.chatPlan(learner, {
         courseId: 'en', level: profile.level, preferences: tutorPreferences,
         text, assisted, previous: messages.at(-1)?.text, now: userMsg.ts,
       })
@@ -1768,7 +1772,7 @@ export function AppProvider({ children }) {
           correction_style: profile.placementResult?.recommendedCorrectionStyle || profile.preferences?.correctionIntensity,
           topics: profile.preferences?.goals || [],
         },
-        tutorPreferences: plan.preferences,
+        tutorPreferences: plan?.preferences ?? tutorPreferences,
         activeCompanion,
         // one short topic the learner mentioned before, if there is a suitable
         // one; nothing else about them travels with the message
@@ -1783,10 +1787,10 @@ export function AppProvider({ children }) {
          * ends up saying "anyway, back to technology".
          */
         topicContext: learnerHasSpoken ? null : providerTopicContext(conversationTopic),
-        learningMemory: plan.memory,
+        learningMemory: plan?.memory ?? learningMemoryPayload(learner),
         assistance: assisted ? 'suggestion_sent' : 'none',
       })
-      const response = applyChatPlan(plan, rawResponse)
+      const response = policy ? policy.applyChatPlan(plan, rawResponse) : rawResponse
       if (!chatStillCurrent()) return
 
       /*
