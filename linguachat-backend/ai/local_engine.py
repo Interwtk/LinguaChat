@@ -255,6 +255,11 @@ def assess(message: str, profile: dict | None = None) -> dict:
                 "findings": [{"rule": rule, "original": message.strip(), "replacement": correction,
                               "confidence": "high", "facts": {"correction": correction}}],
                 "corrected": correction}
+    from ai.advanced_feedback import english_repair, usage_note
+    if usage_note(message):
+        return {"verdict": "insufficient", "confidence": "low", "findings": [], "source": "local_rules"}
+    if repair := english_repair(message):
+        return repair
     findings = analyze(message)
     uses = correct_uses(message)
     if findings:
@@ -296,6 +301,10 @@ def choose_strategy(rule: str, profile: dict | None) -> str:
 
 def _explain(rule: str, facts: dict, strategy: str, lang: str) -> str:
     depth = "brief" if strategy == "brief_explanation" else "detailed"
+    from ai.advanced_feedback import EXPLANATIONS
+    if rule == "other" and facts.get("structure") in EXPLANATIONS:
+        short, detail = EXPLANATIONS[facts["structure"]][int(lang == "es")]
+        return short if depth == "brief" else f"{short} {detail}"
     # P5: agreement after a noun subject ("My sister like") has its own wording;
     # the rule id stays the same everywhere else (memory, evidence, retrieval).
     if facts.get("noun_subject") and f"{rule}_noun.{depth}" in MESSAGES:
@@ -335,7 +344,15 @@ def _correction_response(message: str, level: LanguageLevel, profile: dict, anal
     if _tutor_preferences(profile).get("correction_style") == "gentle":
         explanation = say("gentle_prefix", lang, text=explanation)
 
-    if strategy == "guided_retrieval" and rule in TRANSFER_FRAMES:
+    if local and facts.get("structure") and profile.get("recent_error_types"):
+        if strategy == "guided_retrieval":
+            prompt = ("Crea otra frase con la misma estructura, sin mirar el ejemplo."
+                      if lang == "es" else "Use this structure in a new sentence without looking at the example.")
+        else:
+            prompt = ("Tapa la corrección y reconstruye la frase cambiando el sujeto."
+                      if lang == "es" else "Hide the correction and rebuild the sentence with a new subject.")
+        action = LearningAction(type="rewrite", prompt=prompt)
+    elif strategy == "guided_retrieval" and rule in TRANSFER_FRAMES:
         material = TRANSFER_FRAMES[rule].format(base=facts.get("base", ""), word=facts.get("word", ""))
         # The frame keeps the same verb or noun, so the expected form is the same.
         expected = primary["facts"].get("past") or primary["facts"].get("fixed") or primary["facts"].get("article")
@@ -606,7 +623,8 @@ def generate_local_response(
             ),
         )
 
-    if _extract_translation_intent(message):
+    from ai.advanced_feedback import usage_note
+    if _extract_translation_intent(message) and not usage_note(message):
         return _translation_response(message, level, lang)
 
     if _is_practice_request(message):
@@ -635,7 +653,15 @@ def generate_local_response(
     turn = evaluate_chat_turn(message, lang, assistance=profile.get("assistance") or "none",
                               previous_correction=previous[0].get("correction"))
     analysis = turn.analysis
+    if analysis["verdict"] == "insufficient" and turn.result and (note := usage_note(message)):
+        return ChatResult(reply=note, correction=None, explanation=None, suggestion=None, mode=ChatMode.CHAT, analysis=analysis, evaluation=turn.evaluation)
     if analysis["verdict"] == "error":
+        if analysis["findings"][0]["facts"].get("structure"):
+            # Distinguish unrelated structures that share the contract's "other" id.
+            tag = "other:" + analysis["findings"][0]["facts"]["structure"]
+            repeats = [item for item in (history or [])[-3:]
+                       if tag in item.get("error_types", ()) or item.get("correction") == analysis["corrected"]]
+            profile = {**profile, "recent_error_types": ["other"] * len(repeats)}
         return _correction_response(message, level, profile, analysis, turn.evaluation)
 
     _topic_id, topic_facet = _topic_context(profile)

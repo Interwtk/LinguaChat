@@ -16,6 +16,9 @@ node linguachat-frontend/scripts/check-queue-recovery.mjs
 (
   cd linguachat-frontend
   node scripts/check-persistent-chat.mjs
+  node scripts/check-skill-profile.mjs
+  node scripts/check-adaptive-curriculum.mjs
+  node scripts/check-chat-plan.mjs
   npm run check:all
   npm run build
   npm run check:i18n

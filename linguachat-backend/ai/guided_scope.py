@@ -137,3 +137,36 @@ ACTIVITIES = {
 
 def activity_reply(message: str) -> str | None:
     return ACTIVITIES.get(message.strip().lower())
+
+
+# This vocabulary is consulted only after a complete local structure match.
+# A generic sentence containing these words still follows the original gate.
+_ACADEMIC = frozenset('''
+findings conclusions survey report study enquiry inquiry review trial analysis
+suggests indicates shows reveals confirms delay jury irony only recently noticed
+recognised recognized joint response proposal question change changes progress
+fare fares lower higher commuter commuters passenger passengers choose cheaper
+although though proposal appears sound implications long-term short-term
+financial social legal result consequences costs results risks effects benefits details outcomes
+remains remain seem seems appear unclear uncertain unknown significant limited high low
+unresolved ambiguous rarely seldom authors suspected suspect realised realized expected
+imagined knew thought believed that as their caveat tacit endorsement stakes would might
+'''.split())
+
+
+def guided_feedback(message, response):
+    from ai.advanced_feedback import usage_note
+
+    if response.correction is None:
+        # Fixed clarification, never a reflection of arbitrary input.
+        return response.reply == usage_note(message)
+    analysis = response.analysis or {}
+    findings = analysis.get("findings") or []
+    if not findings or analysis.get("source") != "local_rules":
+        return False
+    structure = findings[0].get("facts", {}).get("structure")
+    if structure not in {"modal", "plural", "inversion", "collocation", "head"}:
+        return False
+    tokens = WORD.findall(message)
+    return (len(message) <= MAX_CHARS and 0 < len(tokens) <= MAX_WORDS
+            and all(_known(t) or t.lower() in _ACADEMIC for t in tokens))

@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from ai.chat_evaluation import safe_assistance
 from ai.engine import generate_response
 from ai import es_tutor, guided_tutor
-from ai.guided_scope import activity_reply, guided_mode, in_scope, neutral_reply
+from ai.guided_scope import activity_reply, guided_feedback, guided_mode, in_scope, neutral_reply
 from ai.local_engine import RETRIEVAL_ITEMS
 from ai.remote_budget import remote_scope
 from ai.scenarios import scenario_list
@@ -338,11 +338,28 @@ def _guided_result(native_language: LanguageInfo, target_language: LanguageInfo,
     )
 
 
-def _history_is_safe(item) -> bool:
-    if not isinstance(item, dict):
-        return False
-    text = item.get("text") or item.get("content") or ""
-    return not assess(text if isinstance(text, str) else "").blocked
+def _safe_history(items: list[dict]) -> list[dict]:
+    """Validate complete pairs so filtering cannot attach an orphan to a prior turn."""
+    pairs = []
+    pending = None
+    for item in items[-16:]:
+        role = item.get("role")
+        text = item.get("text") or item.get("content")
+        correction = item.get("correction")
+        if (not isinstance(role, str) or not isinstance(text, str) or not text.strip()
+                or len(text) > 4000 or assess(text).blocked):
+            pending = None
+            continue
+        role = role.strip().lower()
+        if role == "user":
+            pending = {"role": "user", "text": text}
+            continue
+        if (role in {"assistant", "lingua"} and pending
+                and (correction is None or (isinstance(correction, str)
+                     and len(correction) <= 4000 and not assess(correction).blocked))):
+            pairs.extend([pending, {"role": role, "text": text, "correction": correction}])
+        pending = None
+    return pairs
 
 
 @router.post("/chat", response_model=ChatResult)
@@ -384,7 +401,7 @@ def chat(req: ChatRequest, response: Response, request: Request, subject: str | 
                 if verdict.care_note:
                     guided_turn.reply = f"{guided_turn.reply}\n\n{safety_reply('care_note', scenario_language.base)}"
                 return guided_turn
-        client_history = [item for item in req.history[-16:] if _history_is_safe(item)]
+        client_history = _safe_history(req.history)
         history = conversation_memory.context(memory_id, client_history)
         tutor_preferences = _safe_tutor_preferences(req.tutor_preferences or {})
         active_companion = (req.active_companion or "lingua").strip().lower()
@@ -453,7 +470,7 @@ def chat(req: ChatRequest, response: Response, request: Request, subject: str | 
             # Only the local English story parser can mark a fully matched
             # exercise with a name from its guided vocabulary.
             story = (result.analysis or {}).get("story") is True
-            if not story and not in_scope(message, result.correction):
+            if not story and not in_scope(message, result.correction) and not guided_feedback(message, result):
                 response.headers["X-LinguaChat-Provider"] = "guided"
                 return _guided_result(native_language, target_language, (result.analysis or {}).get("verdict"))
             result.reply = neutral_reply(result.reply)

@@ -4,6 +4,8 @@ import { LinguaAvatar } from '../ui/LinguaAvatar'
 import { ListeningTurn } from '../chat/ListeningTurn.jsx'
 import { sendChatMessage } from '../../services/api'
 import { captureLearnerAccess } from '../../auth/localLease.js'
+import { chatPlan } from '../../learning/engine/chatPlan.js'
+import { loadLearnerModel } from '../../learning/engine/learnerModel.js'
 import { spanishCue, spanishDepth } from '../../learning/engine/spanishChatSupport.js'
 import { getCourse } from '../../learning/courses/registry.js'
 
@@ -92,12 +94,15 @@ function Conversation({ onExit }) {
     const next = [...messages, mine]
     setMessages(next); setDraft(''); setSending(true)
     const history = next.slice(-9, -1).map(m => ({ role: m.role === 'lingua' ? 'assistant' : 'user', text: m.text }))
+    // Spanish has its own evidence and never inherits English placement.
+    const plan = chatPlan(loadLearnerModel(), { courseId: activeCourse, level: 'A1',
+      text, assisted, preferences: tutorPreferences })
     const reply = await sendChatMessage({
       message: text, history, sessionId: `${sessionId}:${activeCourse}`,
       nativeLanguage: nativeLanguageInfo, interfaceLanguage: interfaceLanguageInfo,
       targetLanguage: { code: lang, base: lang, name: lang },
       tutorPreferences: lang === 'es' ? {
-        explanation_depth: spanishDepth(messages, lastLingua?.focus, tutorPreferences?.explanation_depth),
+        explanation_depth: spanishDepth(messages, lastLingua?.focus, plan.preferences.explanation_depth),
       } : null,
       topicContext: lastLingua?.focus ? { topic: lastLingua.focus } : null,
       assistance: assisted ? 'suggestion_sent' : 'none',

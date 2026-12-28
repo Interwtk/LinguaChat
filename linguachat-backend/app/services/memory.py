@@ -33,6 +33,16 @@ IDLE_SECONDS = 24 * 60 * 60
 MAX_SESSIONS = 5000
 
 
+def _error_id(finding: dict) -> str:
+    # The evaluator groups advanced structures under "other". Keep their
+    # identities distinct locally without storing examples or free-form facts.
+    facts = finding.get("facts")
+    key = facts.get("structure") if isinstance(facts, dict) else None
+    if finding.get("rule") == "other" and key in ("head", "modal", "plural", "inversion", "collocation"):
+        return "other:" + key
+    return str(finding["rule"])[:32]
+
+
 class ConversationMemory:
     def __init__(self, max_interactions: int = 8, idle_seconds: float = IDLE_SECONDS,
                  max_sessions: int = MAX_SESSIONS, clock=time.monotonic):
@@ -124,7 +134,7 @@ class ConversationMemory:
             "level": level.value,
             # Rule ids only (e.g. "past_irregular"): never the learner's words.
             "error_types": [
-                str(f.get("rule"))[:32] for f in ((result.analysis or {}).get("findings") or [])
+                _error_id(f) for f in ((result.analysis or {}).get("findings") or [])
                 if isinstance(f, dict) and f.get("rule")
             ][:4],
         }

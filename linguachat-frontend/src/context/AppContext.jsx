@@ -79,7 +79,8 @@ import { episodeRequest } from '../learning/curriculum/episodeContent.js'
 const currentArc = () => episodesOfLevel(workingLevelId(loadLearnerModel()))
 const PROGRESS_RETRY_MS = 15000
 import { loadLearnerModel, saveLearnerModel, recordItemSeen } from '../learning/engine/learnerModel.js'
-import { classifyChatTurn, recordChatTurn, learningMemoryPayload } from '../learning/engine/chatEvidence.js'
+import { classifyChatTurn, recordChatTurn } from '../learning/engine/chatEvidence.js'
+import { chatPlan, applyChatPlan } from '../learning/engine/chatPlan.js'
 import { markFactUsed, rotateFactUsage, selectLearnerFact } from '../learning/engine/learnerFacts.js'
 import {
   loadMemoryContext, dismissTopic, recordTopicUse, recentTopicIds,
@@ -1742,7 +1743,12 @@ export function AppProvider({ children }) {
        * before their first message it does not, and after it, it does.
        */
       const learnerHasSpoken = messages.some(m => m.role === 'user')
-      const response = await sendChatMessage({
+      const learner = loadLearnerModel()
+      const plan = chatPlan(learner, {
+        courseId: 'en', level: profile.level, preferences: tutorPreferences,
+        text, assisted, previous: messages.at(-1)?.text, now: userMsg.ts,
+      })
+      const rawResponse = await sendChatMessage({
         message: text.trim(),
         level: profile.level,
         mode: profile.style,
@@ -1762,11 +1768,11 @@ export function AppProvider({ children }) {
           correction_style: profile.placementResult?.recommendedCorrectionStyle || profile.preferences?.correctionIntensity,
           topics: profile.preferences?.goals || [],
         },
-        tutorPreferences,
+        tutorPreferences: plan.preferences,
         activeCompanion,
         // one short topic the learner mentioned before, if there is a suitable
         // one; nothing else about them travels with the message
-        rememberedLike: selectLearnerFact(loadLearnerModel(), {
+        rememberedLike: selectLearnerFact(learner, {
           accept: (f) => Boolean(asSubjectValue(f.value)),
           type: 'like', seed: sessionId, dismissedIds: loadMemoryContext().dismissedFactIds,
         })?.value || null,
@@ -1777,9 +1783,10 @@ export function AppProvider({ children }) {
          * ends up saying "anyway, back to technology".
          */
         topicContext: learnerHasSpoken ? null : providerTopicContext(conversationTopic),
-        learningMemory: learningMemoryPayload(loadLearnerModel()),
+        learningMemory: plan.memory,
         assistance: assisted ? 'suggestion_sent' : 'none',
       })
+      const response = applyChatPlan(plan, rawResponse)
       if (!chatStillCurrent()) return
 
       /*

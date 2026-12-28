@@ -20,6 +20,7 @@ import {
 import { ownKey, storedCopies } from '../src/services/writerKeys.js'
 import { ledgerFromStored, mergeLedgers, sameLedger } from '../src/services/progressLedger.js'
 import { translate } from '../src/i18n/translations.js'
+import { chatPlan, applyChatPlan } from '../src/learning/engine/chatPlan.js'
 import { mergeSessions } from '../src/learning/engine/session.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -850,7 +851,7 @@ const block = (type, format, source = 'planner') => ({ id: `${type}:${format}`, 
       // P3: the learning record of a chat turn (chatEvidence.js) and its translator
       assisted: false,
       tRef: { current: key => key },
-      learningMemoryPayload: () => [],
+      chatPlan, applyChatPlan,
       classifyChatTurn: () => ({ kind: 'not_evaluable', entries: [] }),
       recordChatTurn: () => false,
       saveLearnerModel: () => true,

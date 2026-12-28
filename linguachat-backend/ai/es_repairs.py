@@ -15,6 +15,17 @@ class Agreement:
 
 
 RULES = (
+    Agreement(r"(?:las|los|estos|estas) (?:resultados|efectos|consecuencias|ventajas|riesgos|costes|costos) "
+              r"(?:del|de la|de este|de esta) [a-záéíóúñ]+ (?P<verb>parece|parecen) [a-záéíóúñ]+s",
+              "parecen", "Use parecen with the plural head noun.",
+              "The singular noun after de describes the subject but does not control the verb.",
+              "Omit the phrase beginning with de and try the sentence again."),
+    Agreement(r"(?:escasas|pocas|muchas|numerosas|escasos|pocos|muchos|numerosos) (?P<verb>era|eran) "
+              r"(?:las|los) (?:posibilidades|razones|oportunidades|ocasiones|recursos|indicios|motivos) "
+              r"(?:de|para) [a-záéíóúñ ]+",
+              "eran", "The plural subject following the verb calls for eran.",
+              "The adjective comes first for emphasis, but the subject still controls agreement.",
+              "Put the subject first and keep the original meaning."),
     Agreement(r"(?:ayer |anoche |el lunes )?yo (?P<verb>fue|fui) (?:a la|al) \w+(?: y .+)?",
               "fui", "Use fui with yo in the past.",
               "Fue goes with él, ella or usted. Here ir describes your own trip.",

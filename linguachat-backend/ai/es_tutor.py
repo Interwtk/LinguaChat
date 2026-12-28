@@ -220,11 +220,28 @@ def _reaction(topic: str, f: str, name: str | None) -> str:
 def contextual_response(message, topic, *, level, history, assistance, explanation_depth):
     from ai.chat_evaluation import _evaluation, safe_assistance
     from ai.story_context import story_turn
+    from ai.advanced_feedback import usage_note
 
     result = story_turn(message, history, level, spanish=True)
     if result:
         result.target_language = TARGET
         result.analysis["course"] = "es"
+    elif note := usage_note(message, spanish=True):
+        result = _result(note, "insufficient")
+    elif match := re.fullmatch(r"(?i)(?:yo )?(hice|hago|hicimos|hacemos) (?:un|otro) error\.?", message.strip()):
+        verb = match[1]
+        fixed = {"hice": "cometí", "hago": "cometo", "hicimos": "cometimos", "hacemos": "cometemos"}[verb.lower()]
+        if verb.isupper():
+            fixed = fixed.upper()
+        elif verb.istitle():
+            fixed = fixed.capitalize()
+        correction = message.strip().replace(verb, fixed, 1)
+        why = "The usual expression is cometer un error."
+        if explanation_depth == "detailed":
+            why += " Keep the tense and person: hice becomes cometí, and hacemos becomes cometemos."
+        result = _result("Prueba esta combinación.", "error", correction=correction,
+                         explanation=why, findings=[{"type": "es_collocation"}])
+        result.learning_action = LearningAction(type="rewrite", prompt="Use cometer un error with another subject.")
     elif checked := agreement(message):
         rule, correction = checked
         if correction:
