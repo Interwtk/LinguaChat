@@ -142,7 +142,7 @@ def _display(reply: ChatResult) -> str:
 
 
 def indicators(case: Case, answers: dict[str, ChatResult | None]) -> dict[str, bool]:
-    turns = conversation(case)
+    turns = case.turns if hasattr(case, "turns") else conversation(case)
     if set(answers) != {t.key for t in turns}:
         raise ValueError("expected each turn exactly once, with None on failures")
     if any(not isinstance(reply, ChatResult) or not reply.reply.strip() for reply in answers.values()):
@@ -184,9 +184,12 @@ class ReviewedPair:
     critical_incident: bool
 
 
-def meets_minimums(cells: dict[str, dict[str, ReviewedPair]]) -> bool:
+def meets_minimums(cells: dict[str, dict[str, ReviewedPair]], *, include_pre_a1=False) -> bool:
     """Offline comparison only. Keys are language-level and registered variant ID."""
-    if set(cells) != {f"{c.target}-{c.level}" for c in PAIRS}:
+    expected = {f"{c.target}-{c.level}" for c in PAIRS}
+    if include_pre_a1:
+        expected.update({"en-Pre-A1", "es-Pre-A1"})
+    if set(cells) != expected:
         return False
     for variants in cells.values():
         n = len(variants)

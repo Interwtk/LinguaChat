@@ -1,5 +1,6 @@
 """Sentence-local feedback. No learner state, proficiency or course activation."""
 import re
+from typing import NamedTuple
 
 # Each rule changes only its captured word, never a whole clause.
 _PATTERNS = (
@@ -50,30 +51,46 @@ def english_repair(message):
                                   "confidence": "high", "facts": {"structure": key}}]}
 
 
+class UsageFeedback(NamedTuple):
+    kind: str
+    text: str
+
+
 def usage_note(message, spanish=False):
+    note = usage_feedback(message, spanish)
+    return note.text if note else None
+
+
+def usage_feedback(message, spanish=False) -> UsageFeedback | None:
     """Questions about meaning and register are not graded exercises."""
     text = message.strip().lower().removesuffix(".")
     if spanish:
+        if re.fullmatch(r"(?:quiero |quisiera |me pone |me da )?una agua(?:,? por favor)?", text):
+            return UsageFeedback("variant", "Una agua es admisible. Un agua es la forma más habitual. Agua sigue siendo femenina, como en agua fría.")
+        if re.fullmatch(r"¿?(?:ordenador o computadora|computadora u ordenador)\?", text):
+            return UsageFeedback("variant", "Ambas formas son válidas. Ordenador es habitual en España y computadora en muchos países de América.")
         if re.fullmatch(r"(?:actualmente|en realidad) significa actually\??", text.strip("¿")):
-            return "Actualmente indica tiempo presente. Para aclarar o rectificar una idea, suele encajar en realidad."
+            return UsageFeedback("meaning", "Actualmente indica tiempo presente. Para aclarar o rectificar una idea, suele encajar en realidad.")
         if re.fullmatch(r"¿?qué significa (?:estar en las nubes|estar en la luna)\??", text):
-            return "En sentido figurado, ambas expresiones pueden indicar distracción. ¿En qué contexto la escuchaste?"
+            return UsageFeedback("ambiguity", "En sentido figurado, ambas expresiones pueden indicar distracción. ¿En qué contexto la escuchaste?")
         if re.fullmatch(r"(?:sin embargo|por eso),? (?:llegué|llegamos) tarde", text):
-            return "¿Quieres señalar una consecuencia o un contraste? Por eso indica una consecuencia y sin embargo introduce un contraste."
+            return UsageFeedback("ambiguity", "¿Quieres señalar una consecuencia o un contraste? Por eso indica una consecuencia y sin embargo introduce un contraste.")
         if re.fullmatch(r"(?:vi|vimos) a (?:la mujer|la niña|mi amiga|mi amigo) con (?:los prismáticos|el telescopio)", text):
-            return "¿Quién usaba el instrumento, tú o la otra persona?"
+            return UsageFeedback("ambiguity", "¿Quién usaba el instrumento, tú o la otra persona?")
         if re.fullmatch(r"(?:tú puedes|usted puede|vos podés) (?:ayudarme|venir|llamarme)\??", text.strip("¿")):
-            return "Tú y vos suelen expresar cercanía. Usted puede indicar respeto o distancia según la región."
+            return UsageFeedback("register", "Tú y vos suelen expresar cercanía. Usted puede indicar respeto o distancia según la región.")
     else:
+        if text in {"colour or color?", "color or colour?", "centre or center?", "center or centre?"}:
+            return UsageFeedback("variant", "Both spellings are valid. Colour and centre are usual in British English, color and center in American English.")
         if re.fullmatch(r"what does (?:put off|put it off) mean\??", text):
-            return "It can mean postpone, as in put off a meeting, or discourage, as in the noise put me off. Which fits your example?"
+            return UsageFeedback("ambiguity", "It can mean postpone, as in put off a meeting, or discourage, as in the noise put me off. Which fits your example?")
         if re.fullmatch(r"(?:i|we) (?:will|can|could) put off (?:it|them)", text):
-            return "For postponing something, put the pronoun in the middle, as in put it off or put them off."
+            return UsageFeedback("usage", "For postponing something, put the pronoun in the middle, as in put it off or put them off.")
         if re.fullmatch(r"i have [1-9][0-9]? years", text):
-            return "Are you talking about age or time available? For age, use I am … years old."
+            return UsageFeedback("ambiguity", "Are you talking about age or time available? For age, use I am … years old.")
         if re.fullmatch(r"(?:however|therefore),? (?:we were|i was) late", text):
-            return "Are you showing contrast or a consequence? However signals contrast and therefore signals a consequence."
+            return UsageFeedback("ambiguity", "Are you showing contrast or a consequence? However signals contrast and therefore signals a consequence.")
         if re.fullmatch(r"(?:i|we) saw (?:the man|the woman|my friend) with (?:the telescope|binoculars)", text):
-            return "Who was using the instrument, you or the other person?"
+            return UsageFeedback("ambiguity", "Who was using the instrument, you or the other person?")
         if re.fullmatch(r"(?:can|could|would) you (?:help me|call me|open the door)\??", text):
-            return "Can you is direct. Could you and would you often soften a request."
+            return UsageFeedback("register", "Can you is direct. Could you and would you often soften a request.")

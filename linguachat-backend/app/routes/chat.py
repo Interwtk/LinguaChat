@@ -407,30 +407,16 @@ def chat(req: ChatRequest, response: Response, request: Request, subject: str | 
         active_companion = (req.active_companion or "lingua").strip().lower()
         if active_companion not in ALLOWED_COMPANIONS:
             active_companion = "lingua"
-        if target_language.base == "es":
-            # The Spanish course's local practice partner: its own rules, its own
-            # course-scoped memory and the same safety policy.
-            topic = _safe_topic(req.optional_context.get("topic")) if isinstance(req.optional_context, dict) else None
-            result = es_tutor.contextual_response(
-                message, topic, level=req.level, history=history, assistance=req.assistance,
-                explanation_depth=tutor_preferences.get("explanation_depth"))
-            result.detected_language = native_language
-            out = screen_reply(result.reply, result.correction, result.explanation, result.suggestion)
-            if out.action != ALLOW:
-                log_verdict(out, "output")
-                response.headers["X-LinguaChat-Provider"] = "safety"
-                return _safety_result(out, native_language, target_language)
-            if verdict.care_note:
-                result.reply = f"{result.reply}\n\n{safety_reply('care_note', native_language.base)}"
-            not_understood = (result.analysis or {}).get("verdict") == "insufficient"
-            response.headers["X-LinguaChat-Provider"] = "guided" if not_understood else "local-es"
-            if memory_id and not not_understood:
-                conversation_memory.add(memory_id, message, result, req.level)
-            return result
-        mission_context = _normalize_mission_context(req.mission_context or req.missionContext)
+        spanish = target_language.base == "es"
+        # The UI may be different from either practice or explanation.
+        interface = _normalize_language(req.interface_language, native_language.base)
+        explanation = _normalize_language("en") if spanish else native_language
+        mission_context = None if spanish else _normalize_mission_context(req.mission_context or req.missionContext)
         user_profile = {
             "level": req.level.value,
             "native_language": native_language,
+            "interface_language": interface,
+            "explanation_language": explanation,
             "target_language": target_language,
             "interests": preferences.get("interests") or preferences.get("topics") or [],
             "preferences": preferences,
@@ -442,7 +428,7 @@ def chat(req: ChatRequest, response: Response, request: Request, subject: str | 
             "recent_error_types": conversation_memory.recent_error_types(memory_id),
             "mission_context": mission_context,
             "optional_context": _safe_optional_context(req.optional_context),
-            "learning_memory": _safe_learning_memory(req.learning_memory),
+            "learning_memory": [] if spanish else _safe_learning_memory(req.learning_memory),
             "assistance": safe_assistance(req.assistance),
         }
 
@@ -476,8 +462,9 @@ def chat(req: ChatRequest, response: Response, request: Request, subject: str | 
             result.reply = neutral_reply(result.reply)
         if verdict.care_note:
             result.reply = f"{result.reply}\n\n{safety_reply('care_note', native_language.base)}"
-        response.headers["X-LinguaChat-Provider"] = generated.provider
-        if memory_id:
+        not_understood = spanish and (result.analysis or {}).get("verdict") == "insufficient"
+        response.headers["X-LinguaChat-Provider"] = "guided" if not_understood else generated.provider
+        if memory_id and not not_understood:
             conversation_memory.add(memory_id, message, result, req.level)
         return result
     except Exception:

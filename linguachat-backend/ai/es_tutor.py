@@ -217,6 +217,39 @@ def _reaction(topic: str, f: str, name: str | None) -> str:
     return REACT[topic].replace("{n}", f", {name}" if name else "")
 
 
+def _preserve_intent(message, result):
+    """A topic model is not a repair of a learner's free utterance."""
+    if not result.correction:
+        return result
+    code = result.analysis["findings"][0]["type"]
+    if code == "es_gender_article":
+        return result  # Already a bounded minimal edit.
+    # Match only the whole intended construction. In particular, llamo a,
+    # estoy de viaje, me gustó, and third-person quiere can all be valid.
+    rules = {
+        "es_llamo_es": (r"me llamo es ([^\W\d_]+)", r"Me llamo \1"),
+        "es_missing_me": (r"(?i:(?:yo )?llamo) ([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)", r"Me llamo \1"),
+        "es_mi_me": (r"mi llamo ([^\W\d_]+)", r"Me llamo \1"),
+        "es_ser_estar_feeling": (r"(?:yo )?soy (bien|mal)", r"Estoy \1"),
+        "es_ser_estar_origin": (r"(?i:(?:yo )?estoy de) ([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)", r"Soy de \1"),
+        "es_conjugation_yo": (r"yo quiere ((?:un|una|el|la) [^\W\d_]+|[^\W\d_]+)", r"Yo quiero \1"),
+        "es_gustar_structure": (r"(?:yo )?gusto ((?:el|la) [^\W\d_]+)", r"Me gusta \1"),
+        "es_negation_position": (r"me no gusta ((?:el|la) [^\W\d_]+)", r"No me gusta \1"),
+    }
+    if code in rules:
+        pattern, replacement = rules[code]
+        text = message.strip()
+        flags = 0 if code in {"es_ser_estar_origin", "es_missing_me"} else re.I
+        match = re.fullmatch(pattern, text.removesuffix("."), flags)
+        if match and not _article_error(_fold(text)):
+            fixed = match.expand(replacement) + ("." if text.endswith(".") else "")
+            result.correction = result.suggestion = fixed
+            return result
+    # Ambiguous meaning or more than one change needed. Ask, don't grade.
+    return _result("¿Qué quieres expresar? ¿Puedes decirlo de otra manera?", "insufficient",
+                   focus=result.focus, findings=[{"type": "clarification"}])
+
+
 def contextual_response(message, topic, *, level, history, assistance, explanation_depth):
     from ai.chat_evaluation import _evaluation, safe_assistance
     from ai.story_context import story_turn
@@ -255,7 +288,7 @@ def contextual_response(message, topic, *, level, history, assistance, explanati
             result = _result("El verbo concuerda con el sujeto. ¿Puedes cambiar el sujeto y adaptar el verbo?",
                              "no_issue_detected", findings=[{"type": "es_agreement_checked"}])
     else:
-        result = respond(message, topic, explanation_depth=explanation_depth)
+        result = _preserve_intent(message, respond(message, topic, explanation_depth=explanation_depth))
         if result.analysis["verdict"] == "no_issue_detected" and topic in {"likes", "wants"}:
             phrase = _fold(message)
             article = re.fullmatch(r"(?:quiero|me gusta) (?:un|una|el|la) (\w+)", phrase)

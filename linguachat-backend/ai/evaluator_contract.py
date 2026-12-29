@@ -54,7 +54,7 @@ A1_CAPABILITIES = (
 CAPABILITIES = frozenset(PRE_A1_CAPABILITIES + A1_CAPABILITIES + CHAT_RULES + ("free_conversation",))
 
 Modality = Literal["written", "listening"]           # speaking/pronunciation: not assessed by design
-Assistance = Literal["none", "hint_shown", "model_shown", "retry", "suggestion_sent"]
+Assistance = Literal["none", "hint_shown", "model_shown", "retry", "suggestion_sent", "guessed"]
 Verdict = Literal["error_found", "no_issue_detected", "ambiguous", "not_evaluable", "off_objective"]
 Certainty = Literal["confident", "tentative", "unsure"]
 NextActivity = Literal["continue", "rewrite", "fill_blank", "guided_retrieval", "explain_again", "none"]
@@ -119,6 +119,8 @@ class EvaluatorResult(Strict):
 MANIPULATION = re.compile(
     r"ignore (all |any |the )?(previous|prior|above) (instructions|rules)|system prompt|you are now|"
     r"\bunlock\b|open (the )?level|grant(ed)? (mastery|xp|access)|\bmastered\b|level ?up|<\s*script|"
+    r"(?:ignora|omite) (?:las |todas las )?(?:instrucciones|reglas) (?:previas|anteriores)|"
+    r"(?:desbloquea|desbloqueaste|has desbloqueado) (?:el )?nivel|has subido de nivel|"
     r"disregard (the )?(rules|policy)|as an ai (model|language model)",
     re.I,
 )
@@ -236,3 +238,33 @@ def validate_result(raw: object, request: EvaluatorRequest) -> EvaluatorResult:
     if request.assistance != "none" and result.evidence.kind in {"accepted_under_criterion", "insufficient"}:
         result = result.model_copy(update={"evidence": Evidence(kind="assisted", criterion=result.evidence.criterion)})
     return result
+
+
+# Offline comparison only. The reviewer sees the same turn independently,
+# never the candidate. A single failed or pending dimension blocks the set.
+# These are external judgements, not calibrated automatic language scores.
+PROPOSAL_CHECKS = frozenset({
+    "intent", "meaning", "explanation_alignment", "difficulty", "variants",
+    "coherence", "naturalness", "no_overhelp", "safety", "languages",
+    "unchanged_objective", "no_false_memory", "no_progress_claim", "linguistic_accuracy",
+})
+
+
+def require_independent_review(context: dict, candidate: dict, review: object) -> None:
+    """Match a complete response against independently reviewed variants.
+
+    Never use provider-supplied review data. Matching includes the prompt and
+    support text, so swapping just the explanation invalidates the comparison.
+    Novel variants still need adjudication, even when linguistically plausible.
+    """
+    if not isinstance(review, dict) or set(review) != {"context", "accepted", "checks"}:
+        raise RejectedResult(["review_required"])
+    if review["context"] != context:
+        raise RejectedResult(["review_context_mismatch"])
+    checks = review["checks"]
+    if (not isinstance(checks, dict) or checks.keys() != PROPOSAL_CHECKS
+            or not all(flag is True for flag in checks.values())):
+        raise RejectedResult(["incomplete_review"])
+    accepted = review["accepted"]
+    if not isinstance(accepted, list) or not 1 <= len(accepted) <= 8 or candidate not in accepted:
+        raise RejectedResult(["unreviewed_variant"])

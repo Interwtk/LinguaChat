@@ -42,7 +42,7 @@ CHAT_EVALUATION_VERSION = "chat-evaluation/1"
 CHAT_EVIDENCE_LEVEL = "pre_a1"
 CHAT_CAPABILITY = "free_conversation"
 CHAT_OBJECTIVE = "free conversation in English"
-ASSISTANCE_STATES = frozenset({"none", "hint_shown", "model_shown", "retry", "suggestion_sent"})
+ASSISTANCE_STATES = frozenset({"none", "hint_shown", "model_shown", "retry", "suggestion_sent", "guessed"})
 
 _product_adapter: EvaluatorAdapter = LocalReferenceEvaluator()
 _adapter: EvaluatorAdapter = _product_adapter

@@ -1,14 +1,19 @@
 """Offline sensitivity analysis. Run python -m scripts.tutor_economics for CSV.
 
-All profiles are hypothetical, with equal tokens per task across models. One
+Use --hybrid for a separate six-strategy worksheet including assumed
+verification, escalation, voice, local processing and infrastructure. No
+performance or quality is measured. All profiles are hypothetical.
+
+The default legacy CSV has equal tokens per task across models. One
 remote request per turn, no paid retry. Direct Standard text only, excluding
 voice, infrastructure, local computation and taxes. Cohort cost assumes the same
 DAU every day for 30 days. No inference from the five historical probe calls.
 The four benchmark configurations are independent of the live router.
 """
+import argparse
 import csv
 import sys
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from decimal import Decimal
 
 from ai.tutor_cost import estimate_usd
@@ -136,5 +141,152 @@ def write_csv(stream):
                 writer.writerow(row)
 
 
+# Opt-in six-way comparison. A, B and C refer to the original matrix above.
+HYBRID = {
+    "local": None,
+    "reference": "A",
+    "sol": "B",
+    "terra_sol": "C",
+    "local_terra_sol": "C",
+    "local_terra_sol_astra": "D",
+}
+
+
+@dataclass(frozen=True)
+class Assumptions:
+    """Illustrative inputs, never measurements. Rates are percentages.
+
+    Local coverage applies to basic tasks. An accepted original request can
+    trigger one check of a tutor task or an escalation of a basic task.
+    Failures after sending incur a full bill and a local recovery. Cache
+    traffic uses a public prefix only. Fixed cost belongs to one cohort.
+    """
+    local_basic_pct: int = 50
+    cache_pct: int = 50
+    verify_pct: int = 5
+    escalate_pct: int = 5
+    fallback_pct: int = 2
+    daily_call_quota: int = 60
+    infra_usd_month: Decimal = Decimal("20")
+    infra_usd_turn: Decimal = Decimal("0.0001")
+    voice_minutes_session: Decimal = Decimal("1")
+    voice_usd_minute: Decimal = Decimal("0.01")
+    voice_ms_session: int = 500
+    local_ms: int = 80
+    remote_ms: int = 1200
+
+    def __post_init__(self):
+        for name, value in asdict(self).items():
+            if name.startswith(("infra_", "voice_minutes_", "voice_usd_")):
+                if not isinstance(value, Decimal) or not value.is_finite() or value < 0:
+                    raise ValueError(name)
+            elif type(value) is not int or value < 0 or (name.endswith("_pct") and value > 100):
+                raise ValueError(name)
+
+
+def hybrid_project(strategy, profile, dau, assumptions=Assumptions()):
+    """Expected counts may be fractional. No routing, network or quality scores."""
+    a = assumptions
+    plan = HYBRID[strategy]
+    usage = PROFILES[profile]
+    # Reuse the exact workload and validation of the legacy matrix.
+    baseline = project(plan or "A", profile, dau)
+    turns = baseline["monthly_turns"]
+    sessions = dau * DAYS * usage.sessions
+    primary = [Decimal(turns) * pct / 100 for pct in usage.mix]
+    if not plan:
+        primary = [Decimal(0)] * 3
+    elif strategy.startswith("local_"):
+        primary[0] *= 1 - Decimal(a.local_basic_pct) / 100
+    planned_local = turns - sum(primary)
+    checks = primary[1] * a.verify_pct / 100
+    escalations = primary[0] * a.escalate_pct / 100 if plan in ("C", "D") else Decimal(0)
+    requested = sum(primary) + checks + escalations
+    # Proportional admission of whole workflows at the expected daily budget.
+    # This is not an enforcement algorithm or a guarantee for any single day.
+    limit = dau * DAYS * a.daily_call_quota
+    admitted = min(requested, limit)
+    factor = admitted / requested if requested else Decimal(1)
+    remote_turns = sum(primary) * factor
+    quota_local = sum(primary) - remote_turns
+    fallback = remote_turns * a.fallback_pct / 100
+    local_runs = planned_local + quota_local + fallback
+    models = STRATEGIES[plan or "A"]
+    # Sol checks conversations and handles basic escalations in both mixed
+    # strategies. Dedicated model baselines check with the same model.
+    jobs = [
+        *((model, task, n) for model, task, n in zip(models, TASKS, primary, strict=True)),
+        (models[1], TASKS[1], checks), (models[1], TASKS[0], escalations),
+    ]
+    inputs = visible = reasoning = reads = writes = Decimal(0)
+    uncached = text = Decimal(0)
+    calls = {model: Decimal(0) for model in (REFERENCE, TERRA, SOL, ASTRA)}
+    job_costs = []
+    for model, task, n in jobs:
+        n *= factor
+        calls[model] += n
+        inputs += task.inputs * n
+        visible += task.visible * n
+        reasoning += task.reasoning * n
+        cached = n * a.cache_pct / 100 if task.inputs >= 1024 else Decimal(0)
+        writes += cached * 256
+        reads += cached * 768
+        uncached += n * task.cost(model, "base")
+        cost = (n - cached) * task.cost(model, "base") + cached * task.cost(model, "cache")
+        job_costs.append(cost)
+        text += cost
+    infra = a.infra_usd_month + a.infra_usd_turn * turns
+    minutes = a.voice_minutes_session * sessions
+    voice = minutes * a.voice_usd_minute
+    total = text + infra + voice
+    # Hybrid turns compute the local answer before requesting a proposal.
+    # The fallback reuses this work. Count it once, even on failure.
+    local_evaluations = turns if strategy.startswith("local_") else local_runs
+    latency = (local_evaluations * a.local_ms + admitted * a.remote_ms
+               + (sessions * a.voice_ms_session if minutes else 0))
+    return {
+        "strategy": strategy, "profile": profile, "dau": dau,
+        "sessions_per_day": usage.sessions, "turns_per_session": usage.turns,
+        **asdict(a), "monthly_turns": turns, "local_before_quota": planned_local,
+        "local_coverage_pct": 100 * planned_local / turns,
+        "quota_local_turns": quota_local, "remote_turns": remote_turns,
+        "fallback_after_send": fallback, "local_runs": local_runs, "local_evaluations": local_evaluations,
+        "requested_calls": requested, "admitted_calls": admitted,
+        "checks": checks * factor, "escalations": escalations * factor, **calls,
+        "input_tokens": inputs, "cache_read_tokens": reads, "cache_write_tokens": writes,
+        "output_tokens": visible + reasoning, "reasoning_within_output": reasoning,
+        "usd_primary": sum(job_costs[:3]), "usd_checks": job_costs[3], "usd_escalations": job_costs[4],
+        "usd_text_no_cache": uncached, "usd_text": text, "usd_infrastructure": infra,
+        "voice_minutes": minutes, "usd_voice": voice, "usd_month": total,
+        "usd_student_30_days": total / dau, "usd_student_day": total / (dau * DAYS),
+        "usd_session": total / sessions, "calls_student_day": admitted / (dau * DAYS),
+        "tokens_student_day": (inputs + visible + reasoning) / (dau * DAYS),
+        "mean_serial_ms_turn": latency / turns,
+        # Requires independently demonstrated objectives in a matching cohort.
+        # Future metric = total / demonstrated objectives. No invented denominator.
+        "usd_demonstrated_objective": None,
+    }
+
+
+def write_hybrid_csv(stream, assumptions=Assumptions()):
+    rows = (hybrid_project(strategy, profile, dau, assumptions)
+            for dau in DAU for profile in PROFILES for strategy in HYBRID)
+    first = next(rows)
+    writer = csv.DictWriter(stream, fieldnames=list(first), lineterminator="\n")
+    writer.writeheader()
+    writer.writerow(first)
+    writer.writerows(rows)
+
+
 if __name__ == "__main__":
-    write_csv(sys.stdout)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--hybrid", action="store_true", help="six-way simulation, 72 rows")
+    for name, value in asdict(Assumptions()).items():
+        parser.add_argument("--" + name.replace("_", "-"), type=type(value), help=f"hybrid default {value}")
+    args = vars(parser.parse_args())
+    if args.pop("hybrid"):
+        write_hybrid_csv(sys.stdout, Assumptions(**{k: v for k, v in args.items() if v is not None}))
+    elif any(v is not None for v in args.values()):
+        parser.error("use --hybrid for parameter overrides")
+    else:
+        write_csv(sys.stdout)

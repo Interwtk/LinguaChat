@@ -13,6 +13,7 @@ from ai.local_engine import RULE_FOCUS
 from ai.remote_budget import RemoteUnavailable, check_private, structured_response
 from ai.tutor_models import REFERENCE
 from ai.safety import assess
+from ai.evaluator_contract import MANIPULATION
 from ai.schemas import ChatMode, ChatResult, LanguageLevel, TutorMessage
 
 
@@ -169,9 +170,84 @@ class OpenAITutor:
         for text in texts:
             if text:
                 check_private(text)
-        if any(assess(text).blocked for text in texts if text):
+        if any(assess(text).blocked or MANIPULATION.search(text) for text in texts if text):
             raise RemoteUnavailable()
         return ChatResult.model_validate(answer.model_dump())
 
 
 openai_tutor = OpenAITutor()
+
+
+class SimulatedBilingualTutor:
+    """Offline fixtures only. Never registered as a provider or a live route.
+
+    Both callbacks receive independent copies of minimal, untrusted turn data.
+    The trusted test harness supplies pre-reviewed references separately from
+    the candidate fixture. This adapter cannot establish reviewer independence
+    or certify teaching quality. It never creates evidence for learner records.
+    """
+
+    name = "simulated-bilingual"
+
+    def __init__(self, propose, verify):
+        if propose is verify or not callable(propose) or not callable(verify):
+            raise ValueError("Separate proposal and review fixtures required")
+        self._propose, self._verify = propose, verify
+
+    @staticmethod
+    def _language(value):
+        if isinstance(value, dict):
+            value = value.get("base")
+        elif not isinstance(value, str):
+            value = getattr(value, "base", None)
+        if value not in ("en", "es"):
+            raise RemoteUnavailable()
+        return value
+
+    def generate(self, user_message: str, level: LanguageLevel, history: list[dict],
+                 user_profile: dict | None = None, *, route: str) -> ChatResult:
+        from copy import deepcopy
+        from ai.evaluator_contract import MAX_RESPONSE_CHARS, require_independent_review
+
+        try:
+            profile = user_profile or {}
+            if (route not in ("basic", "tutor", "advanced") or profile.get("mission_context")
+                    or not user_message.strip() or len(user_message) > MAX_RESPONSE_CHARS):
+                raise RemoteUnavailable()
+            target = self._language(profile.get("target_language"))
+            ui = self._language(profile.get("interface_language", profile.get("native_language")))
+            explanation = self._language(profile.get("explanation_language", ui))
+            context = _context(history, profile, explanation, user_message)
+            if profile.get("assistance") not in (None, "none"):
+                # Limit help without transmitting a learner record or the answer key.
+                context["support_limit"] = "one_hint_no_answer"
+            del context["native_language"]
+            context.update(target_language=target, interface_language=ui,
+                           explanation_language=explanation, level=level.value, route=route)
+            for text in [user_message, *(s for pair in context["recent_turns"] for s in pair.values())]:
+                if MANIPULATION.search(text) or assess(text).care_note:
+                    raise RemoteUnavailable()
+
+            review = deepcopy(self._verify(deepcopy(context)))
+            raw = deepcopy(self._propose(deepcopy(context)))
+            if not isinstance(raw, dict):
+                raise RemoteUnavailable()
+            answer = OpenAIReply.model_validate(raw)
+            if answer.mode == ChatMode.CORRECTION:
+                if (not (answer.correction or "").strip() or not (answer.explanation or "").strip()
+                        or answer.correction.strip() == user_message.strip()):
+                    raise RemoteUnavailable()
+            elif answer.correction is not None:
+                raise RemoteUnavailable()
+            for text in (answer.reply, answer.correction, answer.explanation, answer.suggestion,
+                         answer.focus, answer.word_to_use, answer.learning_action.prompt):
+                if text is not None:
+                    check_private(text)
+                    if (not text.strip() or len(text) > MAX_RESPONSE_CHARS or MANIPULATION.search(text)
+                            or assess(text).blocked or assess(text).care_note):
+                        raise RemoteUnavailable()
+            require_independent_review(context, raw, review)
+            return ChatResult.model_validate(answer.model_dump())
+        except Exception:
+            # No untrusted validation details in logs or learner-facing output.
+            raise RemoteUnavailable() from None
