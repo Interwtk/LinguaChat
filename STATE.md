@@ -1,4 +1,7 @@
-# Estado verificable de LinguaChat · 27-12-2026
+# Estado verificable de LinguaChat · 29-12-2026
+- 29-12-2026 UTC · LC-SEC-002 · Base 1d1f316, código 033c18d. Dos QA con Redis, 2.232 aprobadas por ciclo y cero omisiones. Política y perfil por competencia, 24 objetivos y recuperación segura de historial. Siguiente hito: revisión ciega con variantes nuevas y accesos de QA según [matriz](docs/release/beta-access-matrix.md). Ver maestro §8.
+
+### Registro de 1d1f316
 - 28-12-2026 UTC · LC-SEC-002 · Main inicial 2d45c7f. Código 515b42f, dos ciclos con Redis, 2.190 aprobadas y cero omitidas en cada uno. Recuerdo guiado EN y apoyo persistente EN/ES. Pendientes generalización EN B2–C2, revisión docente y entornos autorizados. Ver maestro §8.
 
 ### Registro anterior
