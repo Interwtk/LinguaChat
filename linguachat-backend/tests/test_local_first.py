@@ -157,3 +157,21 @@ def test_one_hint_constraint_and_no_remote_authority(monkeypatch):
     assert len(seen) == 1 and seen[0]["support_limit"] == "one_hint_no_answer"
     assert seen[0]["level"] == "A1" and "recurring" not in str(seen)
     assert seen[0]["interface_language"] == "en" and seen[0]["explanation_language"] == "es"
+
+
+@pytest.mark.guided_chat
+@pytest.mark.parametrize("support", ["guessed", "model_shown", "hint_shown", "suggestion_sent", "retry"])
+def test_guided_fallback_keeps_only_negative_evidence(support):
+    from fastapi.testclient import TestClient
+    from main import app
+
+    data = {"message": "The quantum mechanics of a refrigerator are perplexing.", "native_language": "es"}
+    client = TestClient(app)
+    bare = client.post("/chat", json=data).json()
+    assisted = client.post("/chat", json=dict(data, assistance=support))
+    assert assisted.headers["X-LinguaChat-Provider"] == "guided"
+    reply = assisted.json()
+    assert reply["reply"] == bare["reply"] and reply["correction"] is None
+    assert reply["evaluation"]["verdict"] == "not_evaluable"
+    assert reply["evaluation"]["evidence"] == {"kind": "assisted", "criterion": None}
+    assert bare["evaluation"] is None and "quantum" not in str(reply)

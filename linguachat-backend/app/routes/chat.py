@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from ai.chat_evaluation import safe_assistance
+from ai.chat_evaluation import safe_assistance, ungraded_assistance
 from ai.engine import generate_response
 from ai import es_tutor, guided_tutor
 from ai.guided_scope import activity_reply, guided_feedback, guided_mode, in_scope, neutral_reply
@@ -458,7 +458,10 @@ def chat(req: ChatRequest, response: Response, request: Request, subject: str | 
             story = (result.analysis or {}).get("story") is True
             if not story and not in_scope(message, result.correction) and not guided_feedback(message, result):
                 response.headers["X-LinguaChat-Provider"] = "guided"
-                return _guided_result(native_language, target_language, (result.analysis or {}).get("verdict"))
+                neutral = _guided_result(native_language, target_language, (result.analysis or {}).get("verdict"))
+                copied = ((result.evaluation or {}).get("evidence") or {}).get("kind") == "copied"
+                neutral.evaluation = ungraded_assistance(req.assistance, copied=copied)
+                return neutral
             result.reply = neutral_reply(result.reply)
         if verdict.care_note:
             result.reply = f"{result.reply}\n\n{safety_reply('care_note', native_language.base)}"

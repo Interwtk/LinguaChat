@@ -117,6 +117,13 @@ def _evaluation(result: EvaluatorResult | None, used: str, incidents: list[str],
     }
 
 
+def ungraded_assistance(assistance, *, copied=False) -> dict | None:
+    """Keep help provenance even when a fallback discards the entire judgement."""
+    if copied or safe_assistance(assistance) != "none":
+        return _evaluation(None, "none", [], "copied" if copied else "assisted")
+    return None
+
+
 def evaluate_chat_turn(message: str, lang: str, *, assistance: str = "none",
                        previous_correction: str | None = None) -> ChatEvaluation:
     """One evaluation of one free-chat message. Never raises."""

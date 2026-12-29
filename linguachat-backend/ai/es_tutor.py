@@ -251,7 +251,7 @@ def _preserve_intent(message, result):
 
 
 def contextual_response(message, topic, *, level, history, assistance, explanation_depth):
-    from ai.chat_evaluation import _evaluation, safe_assistance
+    from ai.chat_evaluation import ungraded_assistance
     from ai.story_context import story_turn
     from ai.advanced_feedback import usage_note
 
@@ -296,10 +296,8 @@ def contextual_response(message, topic, *, level, history, assistance, explanati
                 result.analysis["findings"].insert(0, {"type": "es_article_checked"})
     copied = any(item.get("correction") and _fold(item["correction"]) == _fold(message)
                  for item in history[-3:])
-    if copied:
-        result.evaluation = _evaluation(None, "none", [], "copied")
-    elif safe_assistance(assistance) != "none":
-        result.evaluation = _evaluation(None, "none", [], "assisted")
+    if provenance := ungraded_assistance(assistance, copied=copied):
+        result.evaluation = provenance
     if result.correction and any(item.get("correction") == result.correction
                                  and item.get("user") == message.strip() for item in history[-3:]):
         result.learning_action = LearningAction(
