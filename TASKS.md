@@ -1,4 +1,7 @@
 # Plan de trabajo 1.0 · prioridades vigentes 29-12-2026
+- 29-12-2026 UTC · LC-SEC-002 · Base 3d42031, código 12a501b. Política Local-First por calidad y adaptador bilingüe en simulación. Dos QA con Redis de 2.337 aprobadas cada una, sin omisiones. Guía EN/ES en 1.680 turnos sintéticos, 140/140 con ayuda identificada y 12/140 correcciones iniciales. Continúan pendientes la calibración con dos docentes y la [QA externa autorizada](docs/release/beta-access-matrix.md). [Evidencia y límites en el maestro](docs/project/LINGUACHAT-MASTER.md#8-traspaso-vigente-y-registro-de-cambios).
+
+### Registro de 3d42031
 - 29-12-2026 UTC · LC-SEC-002 · Base 1d1f316, código 033c18d. Dos QA con Redis, 2.232 aprobadas por ciclo y cero omisiones. Política y perfil por competencia, 24 objetivos y recuperación segura de historial. Siguiente hito: revisión ciega con variantes nuevas y accesos de QA según [matriz](docs/release/beta-access-matrix.md). Ver maestro §8.
 
 ### Registro de 1d1f316

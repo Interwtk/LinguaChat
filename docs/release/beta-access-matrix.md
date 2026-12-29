@@ -1,6 +1,6 @@
 # Accesos pendientes para la beta
 
-Base revisada `1d1f316`. El [maestro](../project/LINGUACHAT-MASTER.md) registra pruebas locales sobre `033c18d`, incluidas las de Redis por socket privado. Ninguna fila acredita un entorno externo.
+Base revisada `3d42031`. El [maestro](../project/LINGUACHAT-MASTER.md) registra pruebas locales sobre `12a501b`, incluidas las de Redis por socket privado. Ninguna fila acredita un entorno externo.
 
 **Alcance actual.** USD 0, sin conexiones externas, despliegues ni activaciones. Falta identificar los recursos autorizados para QA externa y confirmar las operaciones permitidas. Conviene acordar el responsable, la ventana y la limpieza. Si el único destino es producción, queda bloqueada. Los cambios de configuración y la publicación en producción requieren decisiones independientes.
 
